@@ -186,7 +186,12 @@ def cmd_summary(args):
     print(f"→ {out}")
 
 
-COMMANDS = {"manifest": cmd_manifest, "audit": cmd_audit, "splits": cmd_splits, "preprocess-qc": cmd_preprocess_qc,
+def cmd_y0(args):
+    from cdt.yolo_arms import run_y0
+    print(run_y0(int(args.rest[0]) if args.rest else 0))
+
+
+COMMANDS = {"y0": cmd_y0, "manifest": cmd_manifest, "audit": cmd_audit, "splits": cmd_splits, "preprocess-qc": cmd_preprocess_qc,
             "run": cmd_run, "summary": cmd_summary,
             "blind-export": cmd_blind_export, "annotate": cmd_annotate, "roi-eval": cmd_roi_eval}
 

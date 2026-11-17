@@ -85,10 +85,11 @@ def run_experiment(exp: Experiment | str, repeats: Iterable[int] | None = None, 
     name = tag or exp.id
     out = RUNS / f"{dt.date.today():%Y%m%d}_{name}_splits_v1"
     out.mkdir(parents=True, exist_ok=True)
-    rows = []
+    rows, fallbacks = [], []
     for rep, fold, tr, te in iter_folds(splits, manifest, repeats):
         train = pd.DataFrame({"image_id": tr, "label": labels[tr].to_numpy()})
         res = arm(exp, train, list(te), int(ev["seed"]) + 1000 * rep + fold)
+        fallbacks.append(bool(res.attrs.get("batch_fallback", False)))
         res = res.set_index("image_id").loc[te].reset_index()
         rows.append(pd.DataFrame({"exp_id": name, "image_id": te, "repeat": rep, "fold": fold,
                                   "y_true": labels[te].to_numpy(), "y_prob": res["y_prob"].to_numpy(),
@@ -97,7 +98,8 @@ def run_experiment(exp: Experiment | str, repeats: Iterable[int] | None = None, 
     pred.loc[pred.status != "ok", "y_prob"] = 0.5
     pred.to_csv(out / "predictions.csv", index=False)
     (out / "config.snapshot.yaml").write_text(yaml.safe_dump(
-        {"experiment": dataclasses.asdict(exp), "repeats": repeats, "overrides": overrides or {}},
+        {"experiment": dataclasses.asdict(exp), "repeats": repeats, "overrides": overrides or {},
+         "batch_fallback": any(fallbacks)},
         allow_unicode=True, sort_keys=False), encoding="utf-8")
     met = summarize_repeats(pred)
     met["n_unavailable"] = int((pred.status != "ok").sum())
