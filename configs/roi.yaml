@@ -1,0 +1,14 @@
+# R1 klasik saat bulucu (Hu 2026 V06 kuralı + Ruiz-Vazquez 2020 V20 morfolojik birleştirme)
+work_side: 1000          # işlem için uzun kenar
+adaptive_block: 51
+adaptive_c: 15
+close_frac: 0.015        # kapama yapı elemanı = kısa kenarın oranı
+min_side_frac: 0.08      # aday kutunun kısa kenarı ≥ sayfanın kısa kenarının bu oranı
+aspect_min: 0.6
+aspect_max: 1.6
+density_max: 0.6
+density_min: 0.005
+hough_fallback: true
+hough_param2: 60
+crop_margin: 0.10
+iou_success: 0.7

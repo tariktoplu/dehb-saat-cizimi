@@ -56,7 +56,56 @@ def cmd_splits(args):
     print(f"{len(sp)} satır → {out}; fold başına sağlam sayıları: {sorted(set(chk.iloc[:, 1]))}")
 
 
-COMMANDS = {"manifest": cmd_manifest, "audit": cmd_audit, "splits": cmd_splits}
+def cmd_blind_export(args):
+    from cdt.data import load_manifest
+    from cdt.roi import export_blind
+    cfg = load_yaml("configs/data.yaml")
+    out, mp = ROOT / cfg["blind_dir"], ROOT / cfg["blind_map"]
+    if mp.exists() and not args.force:
+        sys.exit(f"{mp} zaten var (etiketler buna bağlı); yeniden üretmek için --force")
+    bm = export_blind(load_manifest(), out, mp, seed=load_yaml("configs/eval.yaml")["seed"])
+    print(f"{len(bm)} görüntü → {out} (etiket ve özgün ad içermez)")
+
+
+def cmd_annotate(args):
+    from cdt.annotate import run_annotator
+    cfg = load_yaml("configs/data.yaml")
+    run_annotator(ROOT / cfg["blind_dir"], ROOT / cfg["roi_labels"])
+
+
+def cmd_roi_eval(args):
+    import pandas as pd
+
+    from cdt.data import load_image, load_manifest, resolve
+    from cdt.roi import detect_clock_classic, iou, load_roi_table
+    cfg, rcfg = load_yaml("configs/data.yaml"), load_yaml("configs/roi.yaml")
+    m = load_manifest()
+    rows = []
+    for r in m.itertuples():
+        b = detect_clock_classic(load_image(resolve(r.path)), rcfg)
+        rows.append({"image_id": r.image_id, "found": b is not None,
+                     **dict(zip(["xc", "yc", "w", "h"], b or (None,) * 4))})
+    r1 = pd.DataFrame(rows)
+    d = run_dir("roi_R1")
+    r1.to_csv(d / "boxes.csv", index=False)
+    rep = {"n": len(r1), "found": int(r1.found.sum())}
+    lab = ROOT / cfg["roi_labels"]
+    if lab.exists() and any(lab.glob("*.txt")):
+        r0 = load_roi_table(lab, pd.read_csv(ROOT / cfg["blind_map"], dtype={"blind_id": str}))
+        j = r0.merge(r1, on="image_id", suffixes=("_r0", "_r1"))
+        ious = [iou(tuple(x[f"{k}_r0"] for k in "xc yc w h".split()),
+                    tuple(x[f"{k}_r1"] for k in "xc yc w h".split())) if x.found else 0.0
+                for _, x in j.iterrows()]
+        j["iou"] = ious
+        j[["image_id", "iou"]].to_csv(d / "iou.csv", index=False)
+        rep.update(iou_mean=float(pd.Series(ious).mean()),
+                   success_rate=float((pd.Series(ious) >= rcfg["iou_success"]).mean()))
+    (d / "roi_eval.json").write_text(json.dumps(rep, indent=2))
+    print(rep)
+
+
+COMMANDS = {"manifest": cmd_manifest, "audit": cmd_audit, "splits": cmd_splits,
+            "blind-export": cmd_blind_export, "annotate": cmd_annotate, "roi-eval": cmd_roi_eval}
 
 
 def main(argv=None):
