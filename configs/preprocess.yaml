@@ -1,0 +1,13 @@
+# Ön işleme P0–P3 (yontem_kararlari.md Bölüm 4)
+sizes: {cnn: 224, handcrafted: 256, yolo_detect: 640}
+bg_kernel_frac: 0.08     # arka plan kestirimi yapı elemanı = kenarın oranı
+clahe_clip: 2.0
+clahe_tile: 8
+sauvola_window: 25
+sauvola_k: 0.2
+canny_low: 50
+canny_high: 150
+min_crop: 64             # piksel; altı "cok_kucuk"
+dark_mean: 40            # ham gri ortalama altı "cok_koyu"
+ink_min: 0.002           # mürekkep oranı altı "bos"
+ink_max: 0.5             # mürekkep oranı üstü "cok_koyu"

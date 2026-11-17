@@ -12,3 +12,4 @@ hough_fallback: true
 hough_param2: 60
 crop_margin: 0.10
 iou_success: 0.7
+max_side_frac: 0.7       # aday kutu sayfanın bu oranından büyük olamaz (kâğıt kenarı/gölge)

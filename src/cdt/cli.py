@@ -104,7 +104,59 @@ def cmd_roi_eval(args):
     print(rep)
 
 
-COMMANDS = {"manifest": cmd_manifest, "audit": cmd_audit, "splits": cmd_splits,
+def cmd_preprocess_qc(args):
+    import pandas as pd
+
+    from cdt.data import load_image, load_manifest, resolve
+    from cdt.preprocess import preprocess
+    from cdt.roi import crop_clock
+    source = args.rest[0] if args.rest else "R0"
+    pcfg, rcfg = load_yaml("configs/preprocess.yaml"), load_yaml("configs/roi.yaml")
+    boxes = roi_boxes(source)
+    m = load_manifest()
+    rows = []
+    for r in m.itertuples():
+        b = boxes.get(r.image_id)
+        if b is None:
+            rows.append({"image_id": r.image_id, "variant": "-", "valid": False, "reason": "saat_bulunamadi"})
+            continue
+        crop = crop_clock(load_image(resolve(r.path)), b, rcfg["crop_margin"])
+        for v in ["P0", "P1", "P2", "P3"]:
+            res = preprocess(crop, v, pcfg["sizes"]["cnn"], pcfg)
+            rows.append({"image_id": r.image_id, "variant": v, "valid": res.valid, "reason": res.reason,
+                         "ink_ratio": res.ink_ratio, "crop_side": crop.shape[0]})
+    df = pd.DataFrame(rows)
+    d = run_dir(f"preprocess_qc_{source}")
+    df.to_csv(d / "qc.csv", index=False)
+    p1 = df[df.variant == "P1"]
+    rep = {"source": source, "n_invalid": int((~df.valid).sum()),
+           "reasons": df.loc[~df.valid, "reason"].value_counts().to_dict(),
+           "ink_ratio": p1["ink_ratio"].describe().round(4).to_dict(),
+           "crop_side": p1["crop_side"].describe().round(0).to_dict()}
+    (d / "qc.json").write_text(json.dumps(rep, indent=2, ensure_ascii=False))
+    print(rep)
+
+
+def roi_boxes(source: str) -> dict:
+    """image_id → Box. R0: kullanıcı kutuları; R1: son roi_R1 koşusu; R2: son Y0 koşusu."""
+    import pandas as pd
+
+    from cdt.roi import load_roi_table
+    cfg = load_yaml("configs/data.yaml")
+    if source == "R0":
+        t = load_roi_table(ROOT / cfg["roi_labels"], pd.read_csv(ROOT / cfg["blind_map"], dtype={"blind_id": str}))
+    else:
+        pattern = {"R1": "*_roi_R1/boxes.csv", "R2": "*_Y0_*/boxes.csv"}[source]
+        runs = sorted((ROOT / "runs").glob(pattern))
+        if not runs:
+            raise FileNotFoundError(f"{source} kutuları yok ({pattern})")
+        t = pd.read_csv(runs[-1])
+        if "found" in t:
+            t = t[t.found.astype(bool)]
+    return {r.image_id: (r.xc, r.yc, r.w, r.h) for r in t.itertuples()}
+
+
+COMMANDS = {"manifest": cmd_manifest, "audit": cmd_audit, "splits": cmd_splits, "preprocess-qc": cmd_preprocess_qc,
             "blind-export": cmd_blind_export, "annotate": cmd_annotate, "roi-eval": cmd_roi_eval}
 
 

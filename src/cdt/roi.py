@@ -113,7 +113,7 @@ def detect_clock_classic(img_bgr: np.ndarray, cfg: dict) -> Box | None:
     min_side = cfg["min_side_frac"] * min(H, W)
     for i in range(1, n):
         x, y, w, h, _ = stats[i]
-        if min(w, h) < min_side:
+        if min(w, h) < min_side or max(w / W, h / H) > cfg.get("max_side_frac", 1.0):
             continue
         aspect = w / h
         if not (cfg["aspect_min"] <= aspect <= cfg["aspect_max"]):
