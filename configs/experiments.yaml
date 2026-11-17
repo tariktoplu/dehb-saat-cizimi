@@ -1,0 +1,55 @@
+# Deney kataloğu. Kaynak: docs/literatur/yontem_kararlari.md Bölüm 6.
+# Alanlar: id, kol, rol (ana|karsilastirma|ablasyon|kontrol|roi), roi, preprocess, augment,
+# ozellik, model, dengesizlik, tekrar, kaynak, durum, notlar.
+# Karar değişirse önce yontem_kararlari.md, sonra bu dosya güncellenir.
+
+deneyler:
+  # --- K: kontroller ---
+  - {id: K0, kol: K, rol: kontrol, roi: yok, preprocess: yok, augment: A0, ozellik: yok, model: majority, dengesizlik: yok, tekrar: 10, kaynak: ["52"], notlar: "çoğunluk sınıfı"}
+  - {id: K1, kol: K, rol: kontrol, roi: yok, preprocess: yok, augment: A0, ozellik: blind, model: lr, dengesizlik: class_weight, tekrar: 10, kaynak: ["53", "50"], notlar: "tam sayfa genel istatistikleri; saat içeriğini görmez"}
+  - {id: K1s, kol: K, rol: kontrol, roi: yok, preprocess: yok, augment: A0, ozellik: blind_session, model: lr, dengesizlik: class_weight, tekrar: 10, kaynak: ["53"], notlar: "K1 + oturum ve çekim saati"}
+  - {id: K2, kol: K, rol: kontrol, roi: R0, preprocess: P1, augment: A0, ozellik: resnet50_masked_page, model: lr, dengesizlik: class_weight, tekrar: 10, kaynak: ["50"], notlar: "saat kutusu maskelenmiş tam sayfa, F1 hattı"}
+  - {id: K3, kol: K, rol: kontrol, roi: R0, preprocess: yok, augment: A0, ozellik: yok, model: permutation, dengesizlik: yok, tekrar: 10, kaynak: ["49", "52"], notlar: "H1 ve F1 için 1000 etiket permütasyonu"}
+
+  # --- H: el yapımı öznitelik + klasik sınıflandırıcı ---
+  - {id: H1, kol: H, rol: ana, roi: R0, preprocess: P2, augment: A0, ozellik: geo+tex, model: lr, dengesizlik: class_weight, tekrar: 10, kaynak: ["29", "V26", "01", "03"]}
+  - {id: H2, kol: H, rol: karsilastirma, roi: R0, preprocess: P2, augment: A0, ozellik: geo+tex, model: svm_linear, dengesizlik: class_weight, tekrar: 10, kaynak: ["V08"]}
+  - {id: H3, kol: H, rol: karsilastirma, roi: R0, preprocess: P2, augment: A0, ozellik: geo+tex, model: svm_rbf, dengesizlik: class_weight, tekrar: 10, kaynak: ["V01"]}
+  - {id: H4, kol: H, rol: karsilastirma, roi: R0, preprocess: P2, augment: A0, ozellik: geo+tex, model: rf, dengesizlik: class_weight, tekrar: 10, kaynak: ["V00"]}
+  - {id: H5, kol: H, rol: ablasyon, roi: R0, preprocess: P2, augment: A0, ozellik: geo, model: lr, dengesizlik: class_weight, tekrar: 10, kaynak: ["01", "03", "11"], notlar: "yorumlanabilir, yalnızca saate özgü geometri"}
+  - {id: H6, kol: H, rol: ablasyon, roi: R0, preprocess: P2, augment: A0, ozellik: tex, model: svm_linear, dengesizlik: class_weight, tekrar: 10, kaynak: ["V26"]}
+  - {id: H7, kol: H, rol: ablasyon, roi: R0, preprocess: P2, augment: A1, ozellik: geo+tex, model: lr, dengesizlik: class_weight, tekrar: 10, kaynak: ["14"], notlar: "artırılmış kopyalar eğitim kısmına eklenir"}
+
+  # --- F: donmuş ön eğitimli CNN öznitelikleri ---
+  - {id: F1, kol: F, rol: ana, roi: R0, preprocess: P1, augment: A0, ozellik: resnet50, model: lr, dengesizlik: class_weight, tekrar: 10, kaynak: ["29", "V08", "V01"]}
+  - {id: F2, kol: F, rol: karsilastirma, roi: R0, preprocess: P1, augment: A0, ozellik: resnet50, model: rf, dengesizlik: class_weight, tekrar: 10, kaynak: ["V00"], notlar: "danışmanın Forest CNN karşılığı"}
+  - {id: F3, kol: F, rol: karsilastirma, roi: R0, preprocess: P1, augment: A0, ozellik: resnet50, model: svm_linear, dengesizlik: class_weight, tekrar: 10, kaynak: ["V08", "V01"]}
+  - {id: F4, kol: F, rol: ablasyon, roi: R0, preprocess: P1, augment: A0, ozellik: mobilenet_v2, model: lr, dengesizlik: class_weight, tekrar: 10, kaynak: ["14"]}
+  - {id: F5, kol: F, rol: ablasyon, roi: R0, preprocess: P1, augment: A0, ozellik: densenet121, model: lr, dengesizlik: class_weight, tekrar: 10, kaynak: ["15", "V01"]}
+  - {id: F6, kol: F, rol: ablasyon, roi: R0, preprocess: P1, augment: A0, ozellik: efficientnet_b0, model: lr, dengesizlik: class_weight, tekrar: 10, kaynak: ["V08", "25"]}
+  - {id: F7, kol: F, rol: ablasyon, roi: R0, preprocess: P1, augment: A0, ozellik: googlenet, model: lr, dengesizlik: class_weight, tekrar: 10, kaynak: ["V10"]}
+  - {id: F8, kol: F, rol: ablasyon, roi: R0, preprocess: P1, augment: A0, ozellik: vit_b_16, model: lr, dengesizlik: class_weight, tekrar: 10, kaynak: ["29", "V06"]}
+  - {id: F9, kol: F, rol: ablasyon, roi: R0, preprocess: P1, augment: A2, ozellik: resnet50, model: lr, dengesizlik: class_weight, tekrar: 10, kaynak: ["V03"]}
+  - {id: F10, kol: F, rol: ablasyon, roi: R0, preprocess: P1, augment: A0, ozellik: resnet50_tta, model: lr, dengesizlik: class_weight, tekrar: 10, kaynak: ["V03"], notlar: "test görüntüsünde ±2° 5 görünüm ortalaması"}
+  - {id: F11, kol: F, rol: ablasyon, roi: R0, preprocess: P3, augment: A0, ozellik: resnet50, model: lr, dengesizlik: class_weight, tekrar: 10, kaynak: ["V17", "V19"]}
+  - {id: F12, kol: F, rol: ablasyon, roi: R0, preprocess: P2, augment: A0, ozellik: resnet50, model: lr, dengesizlik: class_weight, tekrar: 10, kaynak: ["34"]}
+  - {id: F13, kol: F, rol: karsilastirma, roi: R0, preprocess: P1, augment: A0, ozellik: resnet50+geo+tex, model: lr, dengesizlik: class_weight, tekrar: 10, kaynak: ["V19", "V07", "V21"], notlar: "hibrit"}
+
+  # --- T: ince ayar ---
+  - {id: T1, kol: T, rol: karsilastirma, roi: R0, preprocess: P1, augment: A2, ozellik: yok, model: mobilenet_v2_head, dengesizlik: wbce, tekrar: 3, kaynak: ["14", "V02"], notlar: "gövde donuk; GAP+Dense128+Dropout0.5; Adam 1e-3, batch 16, ≤50 epok, sabır 10"}
+  - {id: T2, kol: T, rol: ablasyon, roi: R0, preprocess: P1, augment: A2, ozellik: yok, model: mobilenet_v2_stage2, dengesizlik: wbce, tekrar: 3, kaynak: ["V09", "29"], notlar: "T1 + son iki blok açık, Adam 1e-4, ≤30 epok"}
+  - {id: T3, kol: T, rol: karsilastirma, roi: R0, preprocess: P1, augment: A2, ozellik: yok, model: googlenet_head, dengesizlik: wbce, tekrar: 3, kaynak: ["V10"], notlar: "Adam 1e-4, batch 20, Dropout 0.5, ≤100 epok, sabır 15"}
+  - {id: T4, kol: T, rol: ablasyon, roi: R0, preprocess: P1, augment: A2, ozellik: yok, model: mobilenet_v2_head, dengesizlik: focal, tekrar: 3, kaynak: ["G2"]}
+
+  # --- Y: YOLO11 (danışmanın yöntemi) ---
+  - {id: Y0, kol: Y, rol: roi, roi: yok, preprocess: yok, augment: ultralytics_guvenli, ozellik: yok, model: yolo11s_detect_saat, dengesizlik: yok, tekrar: 3, kaynak: ["V00"], notlar: "tek sınıflı saat dedektörü (R2)"}
+  - {id: Y1a, kol: Y, rol: karsilastirma, roi: yok, preprocess: yok, augment: ultralytics_varsayilan, ozellik: yok, model: yolo11s_detect_tani, dengesizlik: yok, tekrar: 3, kaynak: ["V00"], notlar: "tez çağrısının birebir tekrarı: epochs=100, batch=16, imgsz=640, geri kalanı varsayılan"}
+  - {id: Y1b, kol: Y, rol: karsilastirma, roi: yok, preprocess: yok, augment: ultralytics_guvenli, ozellik: yok, model: yolo11s_detect_tani, dengesizlik: yok, tekrar: 3, kaynak: ["V00"], notlar: "AdamW, lr0 0.001, çevirme/mosaic kapalı"}
+  - {id: Y2, kol: Y, rol: ana, roi: R0, preprocess: P1, augment: ultralytics_guvenli, ozellik: yok, model: yolo11s_cls, dengesizlik: yok, tekrar: 3, kaynak: ["V00"]}
+  - {id: Y3, kol: Y, rol: ablasyon, roi: yok, preprocess: yok, augment: ultralytics_guvenli, ozellik: yok, model: yolo11s_cls_page, dengesizlik: yok, tekrar: 3, kaynak: ["V00", "50"], notlar: "kırpılmamış sayfa, imgsz 640"}
+  - {id: Y4, kol: Y, rol: ablasyon, roi: R0, preprocess: P1, augment: ultralytics_guvenli, ozellik: yok, model: yolo11n_cls, dengesizlik: yok, tekrar: 3, kaynak: ["V00"]}
+  - {id: Y5, kol: Y, rol: ablasyon, roi: R0, preprocess: P1, augment: A2, ozellik: yok, model: yolo11s_cls, dengesizlik: yok, tekrar: 3, kaynak: ["V00", "V03"], notlar: "eğitim klasörüne A2 kopyaları"}
+
+  # --- E: topluluk ---
+  - {id: E1, kol: E, rol: karsilastirma, roi: R0, preprocess: yok, augment: A0, ozellik: "H1|F1|Y2", model: mean, dengesizlik: yok, tekrar: 3, kaynak: ["V01", "V28"]}
+  - {id: E2, kol: E, rol: karsilastirma, roi: R0, preprocess: yok, augment: A0, ozellik: "H1|F1", model: mean, dengesizlik: yok, tekrar: 10, kaynak: ["V01"]}

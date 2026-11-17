@@ -1,0 +1,7 @@
+data_dir: dataset
+classes: {dehb: 1, saglam: 0}
+manifest: manifests/data_v1.csv
+splits: manifests/splits_v1.csv
+roi_labels: annotations/labels
+blind_map: annotations/blind_map.csv
+blind_dir: annotations/blind

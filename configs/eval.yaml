@@ -1,0 +1,15 @@
+n_splits: 5
+n_repeats: 10
+seed: 42
+inner_splits: 4
+early_stop_val_frac: 0.2
+n_boot: 2000
+n_perm: 1000
+deep_repeats: [0, 1, 2]
+threshold: 0.5
+grids:
+  lr: {clf__C: [0.01, 0.1, 1, 10]}
+  svm_linear: {clf__C: [0.01, 0.1, 1, 10]}
+  svm_rbf: {clf__C: [0.01, 0.1, 1, 10], clf__gamma: [scale, 0.01]}
+  rf: {clf__max_depth: [2, 3, null]}
+rf_n_estimators: 300
