@@ -156,7 +156,38 @@ def roi_boxes(source: str) -> dict:
     return {r.image_id: (r.xc, r.yc, r.w, r.h) for r in t.itertuples()}
 
 
+def cmd_run(args):
+    """cdt run H1 F1 ...  [--set anahtar=değer ...] [--repeats 0,1,2]"""
+    from cdt.evaluate import run_experiment
+    ids = [a for a in args.rest if "=" not in a and not a.startswith("@")]
+    overrides = dict(a.split("=", 1) for a in args.rest if "=" in a)
+    repeats = [int(x) for x in args.repeats.split(",")] if args.repeats else None
+    for i in ids:
+        tag = i + ("@" + ",".join(f"{k}={v}" for k, v in overrides.items()) if overrides else "")
+        d = run_experiment(i, repeats=repeats, tag=tag, overrides=overrides or None)
+        m = json.loads((d / "metrics.json").read_text())
+        print(f"{tag:28s} AUC {m['auc_mean']:.3f}±{m['auc_sd']:.3f}  BA {m['bal_acc_mean']:.3f}  "
+              f"MCC {m['mcc_mean']:.3f}  sens {m['sensitivity_mean']:.2f} spec {m['specificity_mean']:.2f}  "
+              f"n_unavail {m['n_unavailable']}  → {d.name}", flush=True)
+
+
+def cmd_summary(args):
+    from cdt.evaluate import summary_table
+    dirs = sorted(d for d in (ROOT / "runs").glob("*_splits_v1") if d.is_dir())
+    latest = {}
+    for d in dirs:  # aynı adlı koşuların en yenisi
+        latest[d.name.split("_", 1)[1]] = d
+    t = summary_table(list(latest.values()))
+    out = ROOT / "runs" / "summary.csv"
+    t.to_csv(out, index=False)
+    cols = ["exp_id", "rol", "tekrar", "auc", "auc_sd", "auc_ci95_lo", "auc_ci95_hi", "bal_acc", "mcc",
+            "sensitivity", "specificity", "n_unavailable"]
+    print(t[cols].round(3).to_string(index=False) if len(t) else "koşu yok")
+    print(f"→ {out}")
+
+
 COMMANDS = {"manifest": cmd_manifest, "audit": cmd_audit, "splits": cmd_splits, "preprocess-qc": cmd_preprocess_qc,
+            "run": cmd_run, "summary": cmd_summary,
             "blind-export": cmd_blind_export, "annotate": cmd_annotate, "roi-eval": cmd_roi_eval}
 
 
@@ -166,6 +197,7 @@ def main(argv=None):
     for name in COMMANDS:
         sp = sub.add_parser(name)
         sp.add_argument("--force", action="store_true")
+        sp.add_argument("--repeats", default=None)
         sp.add_argument("rest", nargs="*")
     _register_more(sub)
     args = p.parse_args(argv)
