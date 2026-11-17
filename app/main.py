@@ -28,10 +28,21 @@ if not (MODEL_DIR / "meta.yaml").exists():
     st.stop()
 
 up = st.file_uploader("Saat çizimi fotoğrafı yükleyin", type=["jpg", "jpeg", "png"])
+demo = st.query_params.get("demo")
+if demo and not up:  # sentetik test sayfası (gerçek çocuk verisi değil); ekran görüntüleri için
+    sys.path.insert(0, str(ROOT))
+    from tests.synthetic import make_clock, make_page
+    import numpy as np
+    st.info("Demo kipi: kodla üretilmiş sentetik bir test sayfası kullanılıyor.")
+    img = np.full((1600, 1200, 3), 245, np.uint8) if demo == "bos" else make_page(make_clock(420, seed=5), seed=5)[0]
+    path = Path(tempfile.mkstemp(suffix=".jpg")[1])
+    cv2.imwrite(str(path), img)
+    st.image(cv2.cvtColor(img, cv2.COLOR_BGR2RGB), caption="Yüklenen (sentetik) sayfa", width=300)
 if up:
     with tempfile.NamedTemporaryFile(suffix=Path(up.name).suffix, delete=False) as f:
         f.write(up.getbuffer())
         path = Path(f.name)
+if up or demo:
     with st.spinner("Analiz ediliyor…"):
         r = analyze(path, MODEL_DIR)
     path.unlink(missing_ok=True)

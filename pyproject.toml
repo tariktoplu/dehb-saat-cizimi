@@ -38,3 +38,10 @@ testpaths = ["tests"]
 pythonpath = ["src", "."]
 markers = ["slow: ağ veya GPU gerektiren testler"]
 addopts = "-m 'not slow'"
+
+[dependency-groups]
+dev = [
+    "matplotlib>=3.11.2",
+    "playwright>=1.65.2",
+    "python-docx>=1.2.0",
+]
