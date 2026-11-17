@@ -228,7 +228,30 @@ def cmd_export(args):
     print(f"{args.rest[0]} → models/final")
 
 
-COMMANDS = {"export": cmd_export, "y0": cmd_y0, "ensemble": cmd_ensemble, "perm": cmd_perm, "compare": cmd_compare, "manifest": cmd_manifest, "audit": cmd_audit, "splits": cmd_splits, "preprocess-qc": cmd_preprocess_qc,
+def cmd_tables(args):
+    """runs/summary.csv'den rapor tablolarını üretir → docs/raporlar/tablolar.md"""
+    import pandas as pd
+    cmd_summary(args)
+    t = pd.read_csv(ROOT / "runs" / "summary.csv")
+    t["ana_ad"] = t["run"].str.split("_", n=1).str[1].str.replace("_splits_v1", "", regex=False)
+    f = lambda r, k: f"{r[k]:.3f} ± {r[k + '_sd']:.3f}"
+    lines = ["# Sonuç tabloları (otomatik üretildi: `uv run cdt tables`)", "",
+             "Değerler: 10 (derin kollarda 3) tekrarlı tabakalı 5-katlı CV; tekrar ortalaması ± SD. "
+             "AUC %95 GA: tekrar-ortalaması görüntü olasılıkları üzerinde tabakalı bootstrap. "
+             "Özgüllük GA: Wilson (n = 10 sağlam).", "",
+             "| Deney | Rol | Tekrar | AUC | AUC %95 GA | Dengeli doğruluk | MCC | Duyarlılık | Özgüllük | Özgüllük GA | Analiz edilemedi |",
+             "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for _, r in t.sort_values(["kol", "ana_ad"]).iterrows():
+        lines.append(f"| {r.ana_ad} | {r.rol} | {r.tekrar} | {f(r, 'auc')} | {r.auc_ci95_lo:.2f}–{r.auc_ci95_hi:.2f} | "
+                     f"{f(r, 'bal_acc')} | {f(r, 'mcc')} | {r.sensitivity:.2f} | {r.specificity:.2f} | "
+                     f"{r.spec_wilson_lo:.2f}–{r.spec_wilson_hi:.2f} | {r.n_unavailable} |")
+    out = ROOT / "docs" / "raporlar" / "tablolar.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"→ {out}")
+
+
+COMMANDS = {"tables": cmd_tables, "export": cmd_export, "y0": cmd_y0, "ensemble": cmd_ensemble, "perm": cmd_perm, "compare": cmd_compare, "manifest": cmd_manifest, "audit": cmd_audit, "splits": cmd_splits, "preprocess-qc": cmd_preprocess_qc,
             "run": cmd_run, "summary": cmd_summary,
             "blind-export": cmd_blind_export, "annotate": cmd_annotate, "roi-eval": cmd_roi_eval}
 
