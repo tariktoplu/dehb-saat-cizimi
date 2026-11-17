@@ -35,7 +35,28 @@ def cmd_audit(args):
     print(json.dumps(rep, indent=1, ensure_ascii=False, default=str))
 
 
-COMMANDS = {"manifest": cmd_manifest, "audit": cmd_audit}
+def cmd_splits(args):
+    import pandas as pd
+
+    from cdt.data import load_manifest
+    from cdt.splits import make_outer_splits
+    cfg, ev = load_yaml("configs/data.yaml"), load_yaml("configs/eval.yaml")
+    name = args.rest[0] if args.rest else cfg["splits"]
+    out = ROOT / name
+    if out.exists() and not args.force:
+        sys.exit(f"{out} zaten var ve değişmez; yeni sürüm için farklı ad verin (ör. manifests/splits_v2.csv)")
+    m = load_manifest()
+    groups = None
+    gpath = ROOT / "manifests/groups_v1.csv"
+    if "v2" in name and gpath.exists():
+        groups = pd.read_csv(gpath).set_index("image_id")["group"]
+    sp = make_outer_splits(m, ev["n_splits"], ev["n_repeats"], ev["seed"], groups)
+    sp.to_csv(out, index=False)
+    chk = sp.merge(m, on="image_id").groupby(["repeat", "fold"])["label"].agg(["size", lambda s: (s == 0).sum()])
+    print(f"{len(sp)} satır → {out}; fold başına sağlam sayıları: {sorted(set(chk.iloc[:, 1]))}")
+
+
+COMMANDS = {"manifest": cmd_manifest, "audit": cmd_audit, "splits": cmd_splits}
 
 
 def main(argv=None):
