@@ -222,7 +222,13 @@ def cmd_compare(args):
     print(t.round(3).to_string(index=False))
 
 
-COMMANDS = {"y0": cmd_y0, "ensemble": cmd_ensemble, "perm": cmd_perm, "compare": cmd_compare, "manifest": cmd_manifest, "audit": cmd_audit, "splits": cmd_splits, "preprocess-qc": cmd_preprocess_qc,
+def cmd_export(args):
+    from cdt.predict import export_final_model
+    export_final_model(args.rest[0], ROOT / "models" / "final")
+    print(f"{args.rest[0]} → models/final")
+
+
+COMMANDS = {"export": cmd_export, "y0": cmd_y0, "ensemble": cmd_ensemble, "perm": cmd_perm, "compare": cmd_compare, "manifest": cmd_manifest, "audit": cmd_audit, "splits": cmd_splits, "preprocess-qc": cmd_preprocess_qc,
             "run": cmd_run, "summary": cmd_summary,
             "blind-export": cmd_blind_export, "annotate": cmd_annotate, "roi-eval": cmd_roi_eval}
 
