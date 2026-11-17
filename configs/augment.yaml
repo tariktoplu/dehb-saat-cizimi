@@ -1,0 +1,20 @@
+# Veri artırma setleri (yontem_kararlari.md Bölüm 5). Çevirme ve 90/180° döndürme YOK.
+rotate: 10          # ± derece
+scale: [0.85, 1.15]
+shift: 0.10         # ± kenar oranı
+shear: 5            # ± derece
+brightness: 0.25    # ± (0–1 ölçeğinde kayma)
+contrast: 0.25
+p_blur: 0.5
+blur_sigma_max: 1.5
+p_noise: 0.5
+noise_sigma_max: 8
+p_perspective: 0.5
+perspective: 0.05
+p_stroke: 0.5
+stroke_px_max: 2
+p_elastic: 0.5
+elastic_alpha: 34
+elastic_sigma: 5
+tta_angles: [-2, -1, 0, 1, 2]
+copies: {dehb: 4, saglam: 16}
