@@ -1,0 +1,59 @@
+no,kaynak,dosya,durum,erisim,not
+1,Ghanizadeh & Safavi 2013 (Basic Clin Neurosci),01_Ghanizadeh_2013.pdf,indirildi,acik (PMC4202561),Chrome PMC
+2,Hynd/Kibby/Cohen 1999 (Arch Clin Neuropsychol 14(8) bildiri ozeti),02_Kibby_Hynd_1999_ArchClinNeuropsychol_ozet.pdf,indirildi (bildiri ozeti),ucretli (Elsevier),2 sayfa kongre ozeti; 41 cocuk
+3,Kibby Cohen 2002 (Arch Clin Neuropsychol 17(6)),03_Kibby_2002_ArchClinNeuropsychol.pdf,indirildi,ucretli (Elsevier),kullanici indirdi
+4,Shin Maniruzzaman Uchida (IEEE Access),04_Shin_2023_IEEEAccess.pdf,indirildi,acik (IEEE Access),doi 10.1109/ACCESS.2023.3302903
+5,Walha Baccouch Drira 2025 (ISNCC),05_Walha_2025_ISNCC.pdf,indirildi,ucretli (IEEE),kurumsal giris (Sakarya) IEEE
+6,Jayasinghe 2025 (lisans tezi IIT),,bekliyor,acik arsiv,baglanti calismadi
+7,Handwriting ADHD sistematik derleme (PMC10813961),07_PMC10813961_handwriting_ADHD_review.pdf,indirildi,acik (PMC),Children 11(1):31
+8,ROCF organizasyon DEHB (MDPI Diagnostics 15(7):851),08_MDPI_Diagnostics_ROCF_ADHD.pdf,indirildi (UYUMSUZ),acik (MDPI),icerik: ozgul dil bozuklugu olan cocuklarda ROCF; DEHB degil - Gemini atfi hatali
+9,Bender-Gestalt sistematik derleme (ResearchGate),,bekliyor,belirsiz,
+10,ADHD Dysgraphia Giftedness (Scientific Archives),10_David_2025_ADHD_Dysgraphia_Giftedness.pdf,indirildi,acik,J Ment Health Disord 5(1)
+11,Cohen Riccio vd. 2000 (Child Neuropsychol 6(1)),11_Cohen_Riccio_Kibby_Edmonds_2000_ChildNeuropsychol_yazar_metni.docx,"indirildi (yazar metni, docx)",ucretli (T&F),yayin oncesi yazar metni
+12,Gunduz vd. 2021 (Arch Neuropsychiatry 58(4)),12_Gunduz_2021.pdf,indirildi,acik,doi 10.29399/npa.27601
+13,Erden vd. 2022 (AYNA 9(1) 112-134),13_Erden_AYNA.pdf,indirildi,acik,GPT ciktisindaki Erden & Uluc ile ayni olabilir
+14,AI-assisted dementia detection CDT images (PMC9049046),14_Amini_2021_PMC9049046_dementia_CDT.pdf,indirildi,acik (PMC),J Alzheimers Dis yazar el yazmasi
+15,Chen vd. 2020 (Sci Rep 10:20854),15_Chen_2020_SciRep.pdf,indirildi,acik,
+16,Sato & Niimi 2022 (Front Neurol 13:896403),16_Sato_2022_FrontNeurol.pdf,indirildi,acik,
+17,Youn vd. 2021 (Alz Res Ther 13:85),17_Youn_2021_AlzResTher.pdf,indirildi,acik (BMC),doi 10.1186/s13195-021-00821-8
+18,mCDT U-Net/CNN/MobileNet (PMC8348723),18_PMC8348723_mCDT.pdf,indirildi,acik (PMC),Park & Lee 2021 Sensors 21:5239
+19,Suermann vd. 2024 Automatic Scoring of Shulman CDT (HEALTHINF),19_HEALTHINF_2024_123820.html,indirildi (HTML tam metin),acik,yazar/baslik dogrulandi: Suermann Schulz Brinker Weih
+20,Harbi vd. 2015 (Procedia Comput Sci 60),20_Harbi_2015_ProcediaCS.pdf,indirildi,acik (Elsevier OA),kullanici indirdi
+21,Mayne Rogers Sami de la Iglesia (UEA),,manuel,belirsiz,"doi 10.1007/978-3-031-73500-4_8 (Springer LNCS, kurumsal erisim yok) - manuel"
+22,ClockNet 2026 (medRxiv),,manuel,acik (on baski),medRxiv DOI gecersiz; github.com/shariq-mohammed/clocknet - manuel
+23,Zhang vd. 2023 CV in CDT (arXiv:2305.00063),23_arXiv_2305.00063.pdf,indirildi,acik,
+24,Souillard-Mandar vd. 2016 (arXiv:1606.07163),24_SouillardMandar_2016.pdf,indirildi,acik,
+25,ASDL 2025 (iEECON IEEE 10987679),25_ASDL_2025_iEECON.pdf,indirildi,ucretli (IEEE),kurumsal giris; doi 10.1109/iEECON64081.2025.10987679
+26,Scoring systems for CDT historical review (PMC5619209),26_PMC5619209_CDT_scoring.pdf,indirildi,acik (PMC),Spenciere vd. 2017 Dement Neuropsychol
+27,Rouleau CDT Italian norms,,manuel,ucretli,"doi 10.1080/13854046.2016.1241893 (T&F, erisim yok) - dusuk oncelik"
+28,CDT hata profilleri yaslilar 2026 (T&F 10.1080/13854046.2026.2668647),,bekliyor,ucretli,dusuk oncelik
+29,ViT dementia screening CDT (Scilit),29_Bone_2025_ViT_CDT_DADM.pdf,indirildi,belirsiz,doi 10.1002/dad2.70171
+30,Balancing appearance and context in sketch interpretation (MIT),30_MIT_DSpace_CDT.pdf,indirildi,acik,Gemini'nin verdigi aciklamadan farkli bir makale cikti
+31,ROCF deep learning mini review (Front Psychiatry 2026),31_ROCF_DL_FrontPsychiatry_2025.pdf,indirildi,acik,
+32,Moetesum & Siddiqi OBGESS,32_Moetesum_2015_ICDAR_BGT.pdf,indirildi,belirsiz,kurumsal giris; doi 10.1109/ICDAR.2015.7333845
+33,Maruta vd. DCNN pentagon copying test (Sci Rep),33_DNB_PCT.pdf,indirildi,acik,
+34,Sauvola & Pietikainen 2000 (Pattern Recognit),34_Sauvola_2000_PatternRecognit.pdf,indirildi,ucretli (Elsevier),kullanici indirdi
+35,Bako vd. 2016/2017 Removing shadows from images of documents,,manuel,yazar sayfasi,"doi 10.1007/978-3-319-54187-7_12 (Springer LNCS, kurumsal erisim yok) - manuel"
+36,Jurnal RESTI 10(2) 2026 Otsu vs Sauvola,36_JurnalRESTI_6982.pdf,indirildi,acik,
+37,Anvari & Athitsos survey document image enhancement (arXiv:2112.02719),37_arXiv_2112.02719.pdf,indirildi,acik,
+38,Li vd. DocRect (patch-based CNN),38_DocRect.pdf,indirildi,acik,
+39,Fast high precision skew angle estimation (IAJIT 17(5) 2020),39_IAJIT_skew.pdf,indirildi,acik,
+40,Biswas Bhattacharya Chaudhuri skew detection overview (MJCS),40_MJCS_40178.pdf,indirildi,acik,
+41,Cao & Tan 2002 text/graphics separation in maps,,manuel,ucretli (Springer),doi 10.1007/3-540-45868-9_14 (Springer) - dusuk oncelik
+42,Simard Steinkraus Platt 2003 (ICDAR),42_Simard_2003.pdf,indirildi,acik,
+43,Accurate data-efficient unconstrained text recognition (arXiv:1812.11894),43_arXiv_1812.11894.pdf,indirildi,acik,
+44,Kizilirmak (Sabanci YL tezi),44_Kizilirmak_tez.pdf,indirildi,acik,
+45,IJRIAS 11(7) 2026 dusuk kaynakli el yazisi,45_IJRIAS_2026.pdf,indirildi,acik,
+46,Shorten & Khoshgoftaar 2019 (J Big Data 6:60),46_Shorten_2019_JBigData.pdf,indirildi,acik (SpringerOpen),
+47,Vandewiele vd. 2021 (arXiv:2001.06296),47_Vandewiele_2021.pdf,indirildi,acik,
+48,Karras vd. 2020 (NeurIPS; arXiv:2006.06676),48_Karras_2020_NeurIPS.pdf,indirildi,acik,
+49,Vabalas vd. 2019 (PLoS ONE 14(11):e0224365),49_Vabalas_2019_PLoSONE.pdf,indirildi,acik,
+50,DeGrave Janizek Lee 2021 (Nat Mach Intell 3),50_DeGrave_2021_medRxiv_preprint.pdf,indirildi (on baski),ucretli (on baskisi medRxiv'de acik),medRxiv 10.1101/2020.09.13.20193565; yayimlanan surum 10.1038/s42256-021-00338-7
+51,Heriot-Watt 2026 PD cizim (Biomed Signal Process Control),,bekliyor,acik arsiv,bot korumasi
+52,Varoquaux 2018 (NeuroImage; arXiv:1706.07581),52_Varoquaux_2018.pdf,indirildi,acik,
+53,Geirhos vd. 2020 (Nat Mach Intell; arXiv:2004.07780),53_Geirhos_2020.pdf,indirildi,acik,
+54,Frontiers in Medicine 2026 (10.3389/fmed.2026.1905869),54_FrontMed_2026.pdf,indirildi,acik,
+G1,Selvaraju vd. 2017 Grad-CAM (GPT ciktisi),G1_Selvaraju_2017_GradCAM.pdf,indirildi,acik,
+G2,Lin vd. 2017 Focal Loss (GPT ciktisi),G2_Lin_2017_FocalLoss.pdf,indirildi,acik,
+G3,Zhang vd. 2018 mixup (GPT ciktisi),G3_Zhang_2018_mixup.pdf,indirildi,acik,
+G4,Prange & Sonntag 2019 (UMAP; GPT ciktisi),G4_Prange_2022_FrontAI_digitalpen.pdf,indirildi (ilgili acik surum),ucretli (ACM),UMAP 2019 yerine ayni ekibin Front AI 2022 makalesi; doi 10.3389/frai.2022.787179
