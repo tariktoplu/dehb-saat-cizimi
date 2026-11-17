@@ -163,7 +163,11 @@ def cmd_run(args):
     overrides = dict(a.split("=", 1) for a in args.rest if "=" in a)
     repeats = [int(x) for x in args.repeats.split(",")] if args.repeats else None
     for i in ids:
-        tag = i + ("@" + ",".join(f"{k}={v}" for k, v in overrides.items()) if overrides else "")
+        import os
+        parts = [f"{k}={v}" for k, v in overrides.items()]
+        if os.environ.get("CDT_SUBSET"):
+            parts.append(os.environ["CDT_SUBSET"])
+        tag = i + ("@" + ",".join(parts) if parts else "")
         d = run_experiment(i, repeats=repeats, tag=tag, overrides=overrides or None)
         m = json.loads((d / "metrics.json").read_text())
         print(f"{tag:28s} AUC {m['auc_mean']:.3f}±{m['auc_sd']:.3f}  BA {m['bal_acc_mean']:.3f}  "
@@ -235,23 +239,51 @@ def cmd_tables(args):
     t = pd.read_csv(ROOT / "runs" / "summary.csv")
     t["ana_ad"] = t["run"].str.split("_", n=1).str[1].str.replace("_splits_v1", "", regex=False)
     f = lambda r, k: f"{r[k]:.3f} ± {r[k + '_sd']:.3f}"
-    lines = ["# Sonuç tabloları (otomatik üretildi: `uv run cdt tables`)", "",
-             "Değerler: 10 (derin kollarda 3) tekrarlı tabakalı 5-katlı CV; tekrar ortalaması ± SD. "
-             "AUC %95 GA: tekrar-ortalaması görüntü olasılıkları üzerinde tabakalı bootstrap. "
-             "Özgüllük GA: Wilson (n = 10 sağlam).", "",
-             "| Deney | Rol | Tekrar | AUC | AUC %95 GA | Dengeli doğruluk | MCC | Duyarlılık | Özgüllük | Özgüllük GA | Analiz edilemedi |",
-             "|---|---|---|---|---|---|---|---|---|---|---|"]
-    for _, r in t.sort_values(["kol", "ana_ad"]).iterrows():
-        lines.append(f"| {r.ana_ad} | {r.rol} | {r.tekrar} | {f(r, 'auc')} | {r.auc_ci95_lo:.2f}–{r.auc_ci95_hi:.2f} | "
-                     f"{f(r, 'bal_acc')} | {f(r, 'mcc')} | {r.sensitivity:.2f} | {r.specificity:.2f} | "
-                     f"{r.spec_wilson_lo:.2f}–{r.spec_wilson_hi:.2f} | {r.n_unavailable} |")
+    head = ["| Deney | Rol | Tekrar | AUC | AUC %95 GA | Dengeli doğruluk | MCC | Duyarlılık | Özgüllük | Özgüllük GA |",
+            "|---|---|---|---|---|---|---|---|---|---|"]
+
+    def rows(df):
+        return [f"| {r.ana_ad} | {r.rol} | {r.tekrar} | {f(r, 'auc')} | {r.auc_ci95_lo:.2f}–{r.auc_ci95_hi:.2f} | "
+                f"{f(r, 'bal_acc')} | {f(r, 'mcc')} | {r.sensitivity:.2f} | {r.specificity:.2f} | "
+                f"{r.spec_wilson_lo:.2f}–{r.spec_wilson_hi:.2f} |" for _, r in df.sort_values(["kol", "ana_ad"]).iterrows()]
+    main, var = t[~t.ana_ad.str.contains("@")], t[t.ana_ad.str.contains("@")]
+    lines = ["Değerler: tekrarlı tabakalı 5-katlı CV (klasik kollarda 10, derin kollarda 3 tekrar); tekrar ortalaması ± SD. "
+             "AUC %95 GA: tekrar-ortalaması görüntü olasılıkları üzerinde tabakalı bootstrap. Özgüllük GA: Wilson "
+             "(n = 10 sağlam). Saat bölgesi: elle çizilen kutu (R0). Tablolar `uv run cdt tables` ile otomatik üretilir.", "",
+             "**Tablo 1. Ana sonuçlar**", ""] + head + rows(main)
+    if len(var):
+        lines += ["", "**Tablo 2. Varyant ve duyarlılık koşuları** (`@roi=R1`: otomatik bulucu kutuları; "
+                  "`@session=20220103`: yalnızca tek çekim oturumu, 39 DEHB + 5 sağlam; `@dengesizlik=smote`)", ""] + head + rows(var)
     out = ROOT / "docs" / "raporlar" / "tablolar.md"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"→ {out}")
 
 
-COMMANDS = {"tables": cmd_tables, "export": cmd_export, "y0": cmd_y0, "ensemble": cmd_ensemble, "perm": cmd_perm, "compare": cmd_compare, "manifest": cmd_manifest, "audit": cmd_audit, "splits": cmd_splits, "preprocess-qc": cmd_preprocess_qc,
+def cmd_controls(args):
+    """Her kolu K1 ve K2 kontrollerine karşı eşli bootstrap ile karşılaştırır → docs/raporlar/kontroller.md"""
+    from cdt.ensemble import comparison_table, latest_run
+    arms = args.rest or ["H1", "H4", "H7", "F1", "F2", "F5", "F6", "F12", "E2", "Y1a", "Y1b", "Y2", "T1"]
+    lines = ["**Tablo 3. Kolların kontrol modellerine karşı farkı** (ΔAUC = kol − kontrol; eşli tabakalı bootstrap "
+             "%95 GA, ortak tekrarlar üzerinde)", "",
+             "| Kol | ΔAUC (kol − K1) | %95 GA | ΔAUC (kol − K2) | %95 GA | K1 ve K2'yi geçiyor mu? |",
+             "|---|---|---|---|---|---|"]
+    for a in arms:
+        try:
+            run = latest_run(a)
+        except FileNotFoundError:
+            continue
+        r1 = comparison_table(run, [latest_run("K1")]).iloc[0]
+        r2 = comparison_table(run, [latest_run("K2")]).iloc[0]
+        ok = r1.delta_auc_lo > 0 and r2.delta_auc_lo > 0
+        lines.append(f"| {a} | {r1.delta_auc:+.3f} | {r1.delta_auc_lo:+.2f} – {r1.delta_auc_hi:+.2f} | {r2.delta_auc:+.3f} | "
+                     f"{r2.delta_auc_lo:+.2f} – {r2.delta_auc_hi:+.2f} | {'Evet' if ok else 'Hayır'} |")
+    out = ROOT / "docs" / "raporlar" / "kontroller.md"
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(lines))
+
+
+COMMANDS = {"tables": cmd_tables, "controls": cmd_controls, "export": cmd_export, "y0": cmd_y0, "ensemble": cmd_ensemble, "perm": cmd_perm, "compare": cmd_compare, "manifest": cmd_manifest, "audit": cmd_audit, "splits": cmd_splits, "preprocess-qc": cmd_preprocess_qc,
             "run": cmd_run, "summary": cmd_summary,
             "blind-export": cmd_blind_export, "annotate": cmd_annotate, "roi-eval": cmd_roi_eval}
 

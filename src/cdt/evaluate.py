@@ -32,9 +32,22 @@ def register_arm(kol: str):
 
 
 def _load_inputs() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """CDT_SUBSET=session=20220103 ortam değişkeniyle yalnızca o oturumun görüntüleri kullanılır
+    (duyarlılık analizi); bölmeler o alt küme için aynı tohumla yeniden üretilir."""
+    import os
+
     from cdt.data import load_manifest
+    from cdt.splits import make_outer_splits
     cfg = load_yaml("configs/data.yaml")
-    return load_manifest(), pd.read_csv(ROOT / cfg["splits"])
+    m = load_manifest()
+    sub = os.environ.get("CDT_SUBSET")
+    if sub:
+        key, val = sub.split("=", 1)
+        m = m[m[key].astype(str) == val].reset_index(drop=True)
+        ev = load_yaml("configs/eval.yaml")
+        k = min(ev["n_splits"], int(m.label.value_counts().min()))
+        return m, make_outer_splits(m, k, ev["n_repeats"], ev["seed"])
+    return m, pd.read_csv(ROOT / cfg["splits"])
 
 
 def _import_arms() -> None:

@@ -167,10 +167,15 @@ def build(md_path: Path) -> Path:
             t = doc.add_table(rows=len(rows), cols=ncol)
             t.style = "Table Grid"
             t.alignment = WD_TABLE_ALIGNMENT.CENTER
+            t.autofit = False
+            lens = [max(4, min(60, max(len(re.sub(r"[*`]", "", r[c])) if c < len(r) else 0 for r in rows)))
+                    for c in range(ncol)]
+            widths = [Cm(16.0 * L / sum(lens)) for L in lens]
             fs = 8 if ncol >= 7 else 9.5
             for r_i, row in enumerate(rows):
                 for c_i in range(ncol):
                     cell = t.cell(r_i, c_i)
+                    cell.width = widths[c_i]
                     cell.text = ""
                     _inline(cell.paragraphs[0], row[c_i] if c_i < len(row) else "", fs)
                     if r_i == 0:

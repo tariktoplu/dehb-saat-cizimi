@@ -189,6 +189,8 @@ Klasik bulucu (R1), etikete kör çizilmiş elle kutulara (R0) karşı ölçüld
 
 <!-- INCLUDE tablolar.md -->
 
+<!-- INCLUDE kontroller.md -->
+
 ![Şekil 5. Kolların AUC karşılaştırması](fig/sonuc_auc.png)
 
 <!-- INCLUDE yorum.md -->
