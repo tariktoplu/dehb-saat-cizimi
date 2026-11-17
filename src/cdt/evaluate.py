@@ -95,12 +95,19 @@ def run_experiment(exp: Experiment | str, repeats: Iterable[int] | None = None, 
                                   "y_true": labels[te].to_numpy(), "y_prob": res["y_prob"].to_numpy(),
                                   "status": res["status"].to_numpy()}))
     pred = pd.concat(rows, ignore_index=True)
+    return finalize_run(pred, exp, repeats, overrides, out, any(fallbacks))
+
+
+def finalize_run(pred: pd.DataFrame, exp: Experiment, repeats: list[int], overrides: dict | None, out: Path,
+                 batch_fallback: bool = False) -> Path:
+    ev = load_yaml("configs/eval.yaml") if (ROOT / "configs/eval.yaml").exists() else {}
+    out.mkdir(parents=True, exist_ok=True)
+    pred = pred.copy()
     pred.loc[pred.status != "ok", "y_prob"] = 0.5
     pred.to_csv(out / "predictions.csv", index=False)
     (out / "config.snapshot.yaml").write_text(yaml.safe_dump(
-        {"experiment": dataclasses.asdict(exp), "repeats": repeats, "overrides": overrides or {},
-         "batch_fallback": any(fallbacks)},
-        allow_unicode=True, sort_keys=False), encoding="utf-8")
+        {"experiment": dataclasses.asdict(exp), "repeats": list(repeats), "overrides": overrides or {},
+         "batch_fallback": bool(batch_fallback)}, allow_unicode=True, sort_keys=False), encoding="utf-8")
     met = summarize_repeats(pred)
     met["n_unavailable"] = int((pred.status != "ok").sum())
     agg = mean_prob_per_image(pred)

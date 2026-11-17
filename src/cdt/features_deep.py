@@ -127,6 +127,25 @@ def tta_embedding_tables(image_ids: list[str], backbone: str, pre: str, size: in
     return out
 
 
+def masked_page_table(image_ids: list[str], backbone: str, pre: str, size: int, roi: str) -> pd.DataFrame:
+    """K2: saat kutusu maskelenmiş tam sayfanın öznitelikleri (sayfa beyazla kareye doldurulur)."""
+    from cdt.ensemble import mask_clock
+    from cdt.predict_utils import _boxes, load_page
+
+    def loader(i):
+        page = load_page(i, 1024)
+        b = _boxes(roi).get(i)
+        if b is None:
+            return None
+        page = mask_clock(page, b)
+        h, w = page.shape[:2]
+        s = max(h, w)
+        sq = np.full((s, s, 3), 255, np.uint8)
+        sq[(s - h) // 2:(s - h) // 2 + h, (s - w) // 2:(s - w) // 2 + w] = page
+        return _prep(sq, pre, size)
+    return _embed_cached(list(image_ids), loader, backbone, cache_path(backbone, pre, size, f"masked{roi}"))
+
+
 def combine_features(emb: pd.DataFrame, hand: pd.DataFrame) -> pd.DataFrame:
     return pd.concat([emb, hand.loc[emb.index]], axis=1)
 

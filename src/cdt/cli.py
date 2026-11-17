@@ -191,7 +191,38 @@ def cmd_y0(args):
     print(run_y0(int(args.rest[0]) if args.rest else 0))
 
 
-COMMANDS = {"y0": cmd_y0, "manifest": cmd_manifest, "audit": cmd_audit, "splits": cmd_splits, "preprocess-qc": cmd_preprocess_qc,
+def cmd_ensemble(args):
+    from cdt.ensemble import run_ensemble
+    for e in args.rest:
+        d = run_ensemble(e)
+        m = json.loads((d / "metrics.json").read_text())
+        print(f"{e}: AUC {m['auc_mean']:.3f}±{m['auc_sd']:.3f} BA {m['bal_acc_mean']:.3f} MCC {m['mcc_mean']:.3f} → {d.name}")
+
+
+def cmd_perm(args):
+    """cdt perm H1 F1 [roi=R1]"""
+    import dataclasses
+
+    from cdt import ensemble
+    from cdt.config import get_experiment
+    ov = dict(a.split("=", 1) for a in args.rest if "=" in a)
+    for e in [a for a in args.rest if "=" not in a]:
+        if ov:
+            orig = get_experiment
+            exp = dataclasses.replace(orig(e), **ov)
+            ensemble.get_experiment = lambda _id, exp=exp: exp
+        print(ensemble.run_permutation(e))
+
+
+def cmd_compare(args):
+    """cdt compare REF_RUN_ADI DIGER1 DIGER2 ...  (ad: tarih ve _splits_v1 olmadan, ör. F1@roi=R1)"""
+    from cdt.ensemble import comparison_table, latest_run
+    ref, others = args.rest[0], args.rest[1:]
+    t = comparison_table(latest_run(ref), [latest_run(o) for o in others])
+    print(t.round(3).to_string(index=False))
+
+
+COMMANDS = {"y0": cmd_y0, "ensemble": cmd_ensemble, "perm": cmd_perm, "compare": cmd_compare, "manifest": cmd_manifest, "audit": cmd_audit, "splits": cmd_splits, "preprocess-qc": cmd_preprocess_qc,
             "run": cmd_run, "summary": cmd_summary,
             "blind-export": cmd_blind_export, "annotate": cmd_annotate, "roi-eval": cmd_roi_eval}
 

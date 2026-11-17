@@ -87,7 +87,13 @@ def arm_k(exp: Experiment, train: pd.DataFrame, test_ids: list[str], seed: int) 
         p, _ = fit_predict_nested(t.loc[train.image_id], y, t.loc[test_ids], exp.model, _grid(exp.model),
                                   seed=seed)
         return _ok(test_ids, p)
-    raise NotImplementedError(f"K kolu {exp.id}: {exp.ozellik} Görev 12'de")
+    if exp.ozellik == "resnet50_masked_page":
+        from cdt.features_deep import masked_page_table
+        ids = list(train.image_id) + list(test_ids)
+        X = masked_page_table(ids, "resnet50", exp.preprocess, 224, exp.roi)
+        p, _ = fit_predict_nested(X.loc[train.image_id], y, X.loc[test_ids], exp.model, _grid(exp.model), seed=seed)
+        return _ok(test_ids, p)
+    raise NotImplementedError(f"K kolu {exp.id}: {exp.ozellik} (K3 için 'cdt perm' kullanın)")
 
 
 def _augmented_rows(train: pd.DataFrame, exp: Experiment, seed: int) -> tuple[pd.DataFrame, np.ndarray]:
