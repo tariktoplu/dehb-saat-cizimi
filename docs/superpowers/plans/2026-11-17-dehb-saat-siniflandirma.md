@@ -19,16 +19,16 @@ Görev bitince bu tablo, görevin onay kutuları ve en alttaki günlük güncell
 | 0 | İskelet, ortam, deney kataloğu | 1 | tamam |
 | 1 | Veri manifesti ve denetim | 1 | tamam |
 | 2 | Bölme manifesti | 1 | tamam |
-| 3 | Saat bölgesi: kör etiketleme, kırpma, klasik bulucu | 1 | kod tamam; **kullanıcı kutuları bekleniyor** |
-| 4 | Ön işleme P0–P3 | 1 | tamam (QC R0 ile tekrarlanacak) |
+| 3 | Saat bölgesi: kör etiketleme, kırpma, klasik bulucu | 1 | tamam (R0 49/49; R1 IoU 0,83; R2 IoU 0,79) |
+| 4 | Ön işleme P0–P3 | 1 | tamam |
 | 5 | Metrikler, istatistik, deney koşucusu | 1 | tamam |
-| 6 | El yapımı öznitelikler, K0/K1 ve H kolları | 1 | tamam (H koşuları R0 ile tekrarlanacak) |
-| 7 | 3. rapor (19.11) | 1 | bekliyor |
-| 8 | Veri artırma ve dengesizlik seçenekleri | 2 | kod tamam; H7/SMOTE koşuları R0 sonrası |
-| 9 | Donmuş CNN öznitelikleri (F kolları) | 2 | kod tamam; koşular R0 sonrası |
-| 10 | YOLO11 kolları (Y0–Y5) | 2 | kod tamam; koşular R0 sonrası |
-| 11 | İnce ayar kolları (T1–T4) | 2 | kod tamam; koşular R0 sonrası |
-| 12 | Kontroller, ablasyonlar, topluluk, kazanan | 2 | kod tamam; koşular R0 sonrası |
+| 6 | El yapımı öznitelikler, K0/K1 ve H kolları | 1 | tamam |
+| 7 | 3. rapor (19.11) | 1 | taslak tamam (`docs/raporlar/rapor3.docx/.pdf`); yükleme kullanıcıda |
+| 8 | Veri artırma ve dengesizlik seçenekleri | 2 | tamam (H7, H1@smote koşuldu) |
+| 9 | Donmuş CNN öznitelikleri (F kolları) | 2 | tamam (F1–F13) |
+| 10 | YOLO11 kolları (Y0–Y5) | 2 | tamam (Y0–Y5) |
+| 11 | İnce ayar kolları (T1–T4) | 2 | tamam (T1–T4) |
+| 12 | Kontroller, ablasyonlar, topluluk, kazanan | 2 | büyük ölçüde tamam (K2, K3, E1, E2, kontrol tablosu, oturum alt kümesi); kalan: ROI × kol ve ön işleme ablasyon ızgarası |
 | 13 | Açıklanabilirlik ve hata analizi | 3 | kod tamam; analiz kazanan sonrası |
 | 14 | Streamlit uygulaması | 3 | kod tamam; dışa aktarım ve duman testi kazanan sonrası |
 | 15 | 4. rapor ve sunum (10.12) | 3 | bekliyor |
@@ -464,6 +464,8 @@ docs/raporlar/  rapor3.md  rapor4.md  hata_analizi.md
 - **Orantı:** kod gövdeleri yazılmadı; imzalar, test adları ve spec'in sabit değerleri verildi.
 
 ## Günlük
+
+- 18.11.2026: Bütün kollar koşuldu (R0). En iyi saat kolları F5 0,79, Y3 (tam sayfa) 0,78, F6 0,74, H4/H7 0,73; ana kollar H1/F1/Y2 0,63. **K1 0,945 ve K2 (saat maskeli sayfa) 0,74: hiçbir kol K1'i geçmiyor, hiçbiri K2'den anlamlı iyi değil → karar kuralı: "kısayol riski ayrıştırılamadı".** Yalnız 03.01.2022 oturumunda K1 0,913 (kısayol yalnız çekim günü değil). Danışman yönteminin tekrarı Y1a AUC 0,48; conf=0,25'te tümüne DEHB diyor. Permütasyon (basitleştirilmiş): H1 p=0,028, F5 p=0,003, F1 p=0,097. GPU kuyruğu bir kez sistem belleği azaldığı için durduruldu, yeniden başlatılıp tamamlandı. 3. rapor .docx/.pdf olarak üretildi.
 
 - 17.11.2026 (uygulama): Görev 0–14'ün kodu yazıldı, 100'e yakın test geçiyor (`uv run pytest`). Gerçek veri: manifest 49 (39/10), bölmeler `splits_v1.csv` (sha256 f164dd5f…), her test fold'unda 2 sağlam.
   - **Bulgu (kısayol):** K1 (yalnızca sayfa parlaklık/renk/keskinlik istatistikleri, saati görmez) AUC 0,945 ± 0,035, dengeli doğruluk 0,88; K1s 0,949. Sayfa parlaklığının SD'si DEHB 57,5 ± 4,6, sağlam 68,6 ± 3,5. Saat kolları K1/K2'yi geçmeden "saatten öğreniyor" denemez.
