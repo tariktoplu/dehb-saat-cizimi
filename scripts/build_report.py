@@ -207,8 +207,12 @@ def build(md_path: Path) -> Path:
             p = doc.add_paragraph(style="List Bullet" if indent == 0 else "List Bullet 2")
             _inline(p, ln.strip()[2:])
         elif re.match(r"^\d+\. ", ln):
-            p = doc.add_paragraph(style="List Number")
-            _inline(p, re.sub(r"^\d+\. ", "", ln))
+            p = doc.add_paragraph()
+            p.paragraph_format.left_indent = Cm(0.75)
+            p.paragraph_format.first_line_indent = Cm(-0.75)
+            num, rest = ln.split(". ", 1)
+            p.add_run(f"{num}.\t")
+            _inline(p, rest)
         elif ln.strip() and not ln.startswith("<!--"):
             _inline(doc.add_paragraph(), ln)
         i += 1

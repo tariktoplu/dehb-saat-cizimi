@@ -11,15 +11,15 @@ tarih: 19.11.2026
 
 # 1. Giriş
 
-2. ara rapordan bu yana proje literatür ve tasarım aşamasından uygulama aşamasına geçti. Bu dönemde yapılanlar:
+İkinci ara rapordan bu yana proje literatür ve tasarım aşamasından uygulama aşamasına geçti. Bu dönemde yapılanlar:
 
 - **Veri seti geldi:** 49 telefon fotoğrafı (39 DEHB, 10 sağlam). Sayfalarda saatin yanında alakasız yazılar ve hesaplamalar bulunuyor; modelin yalnızca saate bakması gerekiyor.
 - **Hedefli literatür taraması:** Statik çizim veya el yazısı görüntüsünden sınıflandırma yapan çalışmalar üç tur halinde tarandı ve görüntü tabanlı makalelerin tam metinleri incelendi. Bulgular bir yöntem karar belgesinde toplandı. Danışmanın grubunun DEHB el yazısı çalışması [1] projenin temel karşılaştırma yöntemi olarak alındı.
 - **Yazılım altyapısı:** Python ile `cdt` paketi geliştirildi. Kapsamı: veri sözleşmesi, bölme protokolü, saat bölgesi bulma, ön işleme, öznitelik çıkarımı, altı model kolu, metrikler ve istatistik, Streamlit arayüzü. 100 otomatik test yazıldı.
 - **Veri denetimi:** Sınıf ile fotoğraf çekim koşulları arasında güçlü bir karıştırıcı bulundu (Bölüm 4).
-- **İlk sonuçlar:** Kontrol modelleri, el yapımı öznitelik kolları ve donmuş CNN kollarının ilk sonuçları alındı. YOLO11 ve ince ayar kolları GPU'da çalışmaya devam ediyor.
+- **İlk sonuçlar:** Altı koldaki 40'a yakın deney ve kontrol modeli çalıştırıldı (Bölüm 4.4). En önemli bulgu: saat çizimini hiç görmeyen bir model, fotoğraf istatistikleriyle saat kollarından daha iyi ayırt ediyor.
 
-Proje, 1. raporda tanımlanan kapsamdan farklı olarak yalnızca OpenCV ile görüntü işleme yapmıyor; makine öğrenmesi ile sınıflandırma da içeriyor. Bu değişiklik danışmanla görüşülerek yapıldı (Bölüm 9).
+Proje, 1. raporda tanımlanan kapsamdan farklı olarak yalnızca OpenCV ile görüntü işleme yapmıyor; makine öğrenmesi ile sınıflandırma da içeriyor. Bu kapsam genişletmesi Bölüm 7'de değişiklik yönetimi altında kayda geçirildi.
 
 # 2. Projenin gerçekleştirilen kısmı
 
@@ -232,8 +232,8 @@ Klasik bulucu (R1), etikete kör çizilmiş elle kutulara (R0) karşı ölçüld
 
 | Dönem | İş | Çıktı |
 |---|---|---|
-| 20.11 – 24.11 | YOLO11 (Y0–Y5) ve ince ayar (T1–T4) koşularının tamamlanması | Ana tablo |
-| 21.11 – 03.12 | K2 ve K3 kontrolleri, topluluk, ablasyonlar (ROI, ön işleme, artırma, TTA, dengesizlik), yalnız 03.01.2022 oturumu analizi | Ablasyon tabloları, kazanan hat |
+| 20.11 – 24.11 | Kısayol azaltma deneyleri: saat içinde normalize girdi, yalnızca ikili (P2) girdiyle derin kollar, oturum içi analizlerin genişletilmesi | Ek tablo |
+| 21.11 – 03.12 | Kalan ablasyonlar (ROI × kol, ön işleme, artırma, TTA, dengesizlik), tam permütasyon testleri | Ablasyon tabloları, kazanan hat |
 | 01.12 – 05.12 | Grad-CAM, öznitelik önemi, hata analizi | Açıklanabilirlik bölümü |
 | 03.12 – 07.12 | Kazanan hattın arayüze aktarılması, çevrimdışı duman testi | Çalışan prototip |
 | 06.12 – 10.12 | 4. rapor; 11.12 sunumu | Final rapor ve sunum |
