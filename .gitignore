@@ -8,3 +8,12 @@ __pycache__/
 .pytest_cache/
 .superpowers/
 *.egg-info/
+# yerel kilit dosyaları, sırlar ve türetilmiş çıktılar
+.claude/*.lock
+.claude/settings.local.json
+.env
+.env.*
+*.pem
+*.key
+docs/raporlar/b-*.jpg
+docs/raporlar/*.zip

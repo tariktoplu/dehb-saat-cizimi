@@ -110,3 +110,24 @@ def test_pwa_manifest_sw_and_icon(api_client):
     assert r_sw.status_code == 200 and "cdt-pwa" in r_sw.text
     r_ic = api_client.get("/icon.svg")
     assert r_ic.status_code == 200 and "<svg" in r_ic.text
+
+
+def test_oversized_inputs_are_rejected():
+    import io
+
+    import pytest
+    from fastapi import HTTPException
+    from PIL import Image
+
+    from cdt import api
+
+    buf = io.BytesIO()
+    Image.new("1", (7000, 6000)).save(buf, "PNG")  # küçük dosya, 42 MP
+    with pytest.raises(HTTPException) as err:
+        api.decode_image_bytes(buf.getvalue())
+    assert err.value.status_code == 413
+
+    from fastapi.testclient import TestClient
+    r = TestClient(api.create_app()).post("/api/v1/analyze", content=b"x" * (api.MAX_BODY_BYTES + 1),
+                                          headers={"content-type": "application/json"})
+    assert r.status_code == 413

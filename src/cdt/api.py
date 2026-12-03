@@ -5,6 +5,7 @@ Fotoğraflar yalnızca bellekte işlenir, sunucu diskine kaydedilmez.
 """
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 import base64
 import io
@@ -14,6 +15,7 @@ from typing import Literal
 
 import cv2
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 import numpy as np
@@ -39,6 +41,16 @@ REASONS = {
 }
 
 
+# Kaynak tüketme sınırları: veri setindeki fotoğraflar ~5 MB ve 13 MP'dir.
+MAX_UPLOAD_BYTES = 12 * 1024 * 1024
+MAX_BODY_BYTES = MAX_UPLOAD_BYTES * 4 // 3 + 64 * 1024  # base64 payı
+MAX_PIXELS = 40_000_000
+
+
+def _too_large() -> HTTPException:
+    return HTTPException(status_code=413, detail="Görüntü çok büyük (en fazla 12 MB ve 40 megapiksel).")
+
+
 def get_model_dir() -> Path:
     return Path(os.environ.get("CDT_MODEL_DIR", str(ROOT / "models" / "final")))
 
@@ -46,10 +58,16 @@ def get_model_dir() -> Path:
 def decode_image_bytes(raw: bytes) -> np.ndarray:
     """Ham JPEG/PNG baytlarını EXIF yönünü uygulayarak BGR NumPy dizisine çevirir (diske yazmaz)."""
     try:
-        pil_img = Image.open(io.BytesIO(raw))
+        pil_img = Image.open(io.BytesIO(raw))  # yalnız başlığı okur
+        if pil_img.width * pil_img.height > MAX_PIXELS:
+            raise _too_large()
         pil_img = ImageOps.exif_transpose(pil_img).convert("RGB")
         rgb = np.asarray(pil_img, dtype=np.uint8)
         return cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+    except HTTPException:
+        raise
+    except Image.DecompressionBombError as exc:
+        raise _too_large() from exc
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Geçersiz görüntü dosyası: {exc}") from exc
 
@@ -79,6 +97,18 @@ def create_app() -> FastAPI:
         description="Ekran kartsız (CPU) sunucu ve mobil istemciler için saat çizimi analiz servisi. Tanı koymaz.",
         lifespan=lifespan,
     )
+    analyze_slot = asyncio.Semaphore(1)  # aynı anda tek çözme + çıkarım (bellek sınırı)
+
+    @app.middleware("http")
+    async def limit_body(request: Request, call_next):
+        length = request.headers.get("content-length")
+        if request.method == "POST":
+            if length is None or not length.isdigit():
+                return JSONResponse({"detail": "Content-Length gerekli."}, status_code=411)
+            if int(length) > MAX_BODY_BYTES:
+                return JSONResponse({"detail": _too_large().detail}, status_code=413)
+        return await call_next(request)
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],
@@ -148,7 +178,7 @@ def create_app() -> FastAPI:
             if body.get("box") is not None:
                 user_box = tuple(float(v) for v in body["box"])
         elif file is not None:
-            raw = await file.read()
+            raw = await file.read(MAX_UPLOAD_BYTES + 1)
             if box:
                 try:
                     user_box = tuple(float(v) for v in box.split(","))
@@ -163,8 +193,13 @@ def create_app() -> FastAPI:
         if not raw:
             raise HTTPException(status_code=400, detail="Boş görüntü verisi.")
 
-        bgr = decode_image_bytes(raw)
-        res = analyze(bgr, mdir, detector_mode=detector, use_tta=tta, user_box=user_box)
+        if len(raw) > MAX_UPLOAD_BYTES:
+            raise _too_large()
+
+        async with analyze_slot:
+            bgr = await run_in_threadpool(decode_image_bytes, raw)
+            res = await run_in_threadpool(analyze, bgr, mdir, detector_mode=detector, use_tta=tta,
+                                          user_box=user_box)
         clean_feats = {
             k: (None if (v is None or (isinstance(v, float) and np.isnan(v))) else round(float(v), 4))
             for k, v in res.features.items()
