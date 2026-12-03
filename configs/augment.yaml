@@ -16,5 +16,20 @@ stroke_px_max: 2
 p_elastic: 0.5
 elastic_alpha: 34
 elastic_sigma: 5
+p_grid: 0.5
+grid_steps: 5
+grid_distort: 0.12
+p_shadow: 0.5
+shadow_strength: [0.15, 0.35]
+p_cutout: 0.4
+cutout_holes: 2
+cutout_max_frac: 0.06
+p_gamma: 0.5
+gamma_range: [0.75, 1.30]
+jpeg_quality: [25, 75]
+motion_kernel: [3, 7]
+defocus_sigma: [0.6, 2.2]
 tta_angles: [-2, -1, 0, 1, 2]
+tta_angles_wide: [-6, -3, -1.5, 0, 1.5, 3, 6]
 copies: {dehb: 4, saglam: 16}
+copies_heavy: {dehb: 6, saglam: 24}

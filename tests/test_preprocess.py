@@ -15,7 +15,8 @@ def _gradient(img, lo=0.5, hi=1.0):
 
 
 @pytest.mark.parametrize("variant,shape", [("P0", (224, 224)), ("P1", (224, 224)),
-                                           ("P2", (224, 224)), ("P3", (224, 224, 3))])
+                                           ("P2", (224, 224)), ("P3", (224, 224, 3)),
+                                           ("P4", (224, 224, 3))])
 def test_shapes_and_dtypes(variant, shape):
     r = preprocess(make_clock(400), variant, 224, CFG)
     assert r.valid and r.image.shape == shape and r.image.dtype == np.uint8
@@ -60,3 +61,24 @@ def test_black_is_invalid():
 def test_tiny_crop_is_invalid():
     r = preprocess(cv2.resize(make_clock(400), (40, 40)), "P1", 224, CFG)
     assert not r.valid and r.reason == "cok_kucuk"
+
+
+def test_severe_blur_is_invalid():
+    blur = cv2.GaussianBlur(make_clock(400), (0, 0), 9.0)
+    r = preprocess(blur, "P4", 224, CFG)
+    assert not r.valid and r.reason == "cok_bulanik"
+
+
+def test_p4_resists_jpeg_artifacts():
+    img = make_clock(400)
+    # Kağıt zeminine hafif doku + sert JPEG sıkıştırma ekle
+    rng = np.random.default_rng(7)
+    noisy = np.clip(img.astype(np.int16) + rng.integers(-12, 13, img.shape), 0, 255).astype(np.uint8)
+    ok, buf = cv2.imencode(".jpg", noisy, [int(cv2.IMWRITE_JPEG_QUALITY), 25])
+    assert ok
+    comp = cv2.imdecode(buf, cv2.IMREAD_COLOR)
+    p1_diff = np.abs(preprocess(img, "P1", 224, CFG).image.astype(float)
+                     - preprocess(comp, "P1", 224, CFG).image.astype(float)).mean()
+    p4_diff = np.abs(preprocess(img, "P4", 224, CFG).image.astype(float)
+                     - preprocess(comp, "P4", 224, CFG).image.astype(float)).mean()
+    assert p4_diff < p1_diff / 2.5

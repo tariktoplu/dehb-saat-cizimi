@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 from sklearn.metrics import balanced_accuracy_score, matthews_corrcoef, roc_auc_score
 
-from cdt.metrics import (bootstrap_ci, compute_metrics, paired_bootstrap_delta, permutation_pvalue,
-                         wilson_ci)
+from cdt.metrics import (bootstrap_ci, compute_metrics, expected_calibration_error,
+                         paired_bootstrap_delta, permutation_pvalue, wilson_ci)
 
 
 def test_majority_baseline_values():
@@ -56,3 +56,11 @@ def test_permutation_pvalue_small_for_separable_large_for_random():
     rnd = np.random.default_rng(4).random(49)
     assert permutation_pvalue(lambda yy: roc_auc_score(yy, good), y, n_perm=300) < 0.01
     assert permutation_pvalue(lambda yy: roc_auc_score(yy, rnd), y, n_perm=300) > 0.05
+
+
+def test_expected_calibration_error():
+    y = np.array([0, 0, 1, 1] * 25)
+    well = np.array([0.02, 0.03, 0.97, 0.98] * 25)
+    overconf_wrong = np.array([0.99, 0.99, 0.01, 0.01] * 25)
+    assert expected_calibration_error(y, well, n_bins=5) <= 0.05
+    assert expected_calibration_error(y, overconf_wrong, n_bins=5) > 0.5

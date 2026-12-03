@@ -8,8 +8,19 @@ n_perm: 1000
 deep_repeats: [0, 1, 2]
 threshold: 0.5
 grids:
-  lr: {clf__C: [0.01, 0.1, 1, 10]}
+  lr: {clf__C: [0.005, 0.01, 0.05, 0.1, 0.5, 1, 10]}
+  lr_l1: {clf__C: [0.05, 0.1, 0.5, 1, 5, 10]}
+  lr_elastic: {clf__C: [0.01, 0.05, 0.1, 0.5, 1, 5]}
+  lr_l2norm: {clf__C: [0.05, 0.1, 0.5, 1, 5, 10]}
+  lr_kbest: {select__k: [20, 40, 80], clf__C: [0.01, 0.1, 0.5, 1]}
+  bag_lr: {clf__estimator__C: [0.05, 0.1, 0.25, 0.5, 1.0]}
+  pca_lr: {pca__n_components: [4, 8, 12], clf__C: [0.005, 0.01, 0.05, 0.1, 0.5]}
+  nc_cosine: {}
+  lda: {}
+  lda_kbest: {select__k: [20, 40, 80]}
   svm_linear: {clf__C: [0.01, 0.1, 1, 10]}
   svm_rbf: {clf__C: [0.01, 0.1, 1, 10], clf__gamma: [scale, 0.01]}
-  rf: {clf__max_depth: [2, 3, null]}
+  rf: {clf__max_depth: [2, 3, 5, null]}
+  rf_reg: {clf__max_depth: [2, 3], clf__min_samples_leaf: [3, 5]}
+  et: {clf__max_depth: [2, 3, 5, null]}
 rf_n_estimators: 300

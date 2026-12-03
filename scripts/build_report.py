@@ -6,6 +6,7 @@ Kullanım: uv run python scripts/build_report.py docs/raporlar/rapor3.md
 """
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -25,8 +26,9 @@ FONT = "Times New Roman"
 
 def test_summary(out: Path) -> None:
     """pytest'i çalıştırıp dosya bazında test sayısı ve sonucunu yazar."""
+    env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
     r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-rA", "-p", "no:cacheprovider"], cwd=ROOT,
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, env=env)
     rows: dict[str, list[int]] = {}
     for line in r.stdout.splitlines():
         m = re.match(r"(PASSED|FAILED|ERROR) tests/(\w+)\.py::", line)
@@ -52,6 +54,7 @@ def test_summary(out: Path) -> None:
         "test_ablation": "Saat maskeleme; topluluk ortak tekrarlar; karşılaştırma antisimetrik",
         "test_explain": "Grad-CAM boyut/aralık/determinizm; kutu içi enerji; öznitelik önemi",
         "test_predict": "Boş/siyah girdide 'analiz edilemedi'; olasılık [0,1]; bantlar; uyarı metni; dedektör yedeği",
+        "test_api": "FastAPI uç noktaları (/health, /model-info, /analyze), Mobil PWA (/mobile, manifest, sw.js) ve kalite reddi",
     }
     lines = ["| Test dosyası | Doğrulanan davranış | Geçen | Kalan |", "|---|---|---|---|"]
     for k in desc:
@@ -75,7 +78,7 @@ def _inline(par, text: str, size: float | None = None, italic: bool = False) -> 
         if not part:
             continue
         if part.startswith("**"):
-            r = par.add_run(part[2:-2]); r.bold = True
+            r = par.add_run(part[2:-2].replace("`", "")); r.bold = True
         elif part.startswith("`"):
             r = par.add_run(part[1:-1]); r.font.name = "Consolas"
         elif part.startswith("*"):
@@ -168,11 +171,20 @@ def build(md_path: Path) -> Path:
             t.style = "Table Grid"
             t.alignment = WD_TABLE_ALIGNMENT.CENTER
             t.autofit = False
-            lens = [max(4, min(60, max(len(re.sub(r"[*`]", "", r[c])) if c < len(r) else 0 for r in rows)))
+            lens = [max(7 if ncol >= 7 else 4, min(24 if ncol >= 7 else 60, max(len(re.sub(r"[*`]", "", r[c])) if c < len(r) else 0 for r in rows)))
                     for c in range(ncol)]
             widths = [Cm(16.0 * L / sum(lens)) for L in lens]
             fs = 8 if ncol >= 7 else 9.5
+            for c_i, w in enumerate(widths):
+                t.columns[c_i].width = w  # LibreOffice genişliği tblGrid'den okur
             for r_i, row in enumerate(rows):
+                tr_pr = t.rows[r_i]._tr.get_or_add_trPr()
+                cant_split = OxmlElement("w:cantSplit")
+                tr_pr.append(cant_split)
+                if r_i == 0:
+                    repeat_header = OxmlElement("w:tblHeader")
+                    repeat_header.set(qn("w:val"), "true")
+                    tr_pr.append(repeat_header)
                 for c_i in range(ncol):
                     cell = t.cell(r_i, c_i)
                     cell.width = widths[c_i]
@@ -189,8 +201,12 @@ def build(md_path: Path) -> Path:
             img = base / m.group(2)
             if img.exists():
                 p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                wide = "arayuz" not in img.name and "akis" not in img.name
-                p.add_run().add_picture(str(img), width=Cm(16 if wide else 11))
+                p.paragraph_format.keep_with_next = True
+                widths_cm = {"mobil": 4.2, "akis": 8.0, "roc": 10.5, "karisiklik": 11.0, "model_karsilastirma": 14.0,
+                             "kamera": 12.0, "denetim_v2": 13.0, "gantt": 13.0, "mimari": 15.0,
+                             "overfit": 13.0, "oturumlar": 15.0}
+                w_cm = next((w for k, w in widths_cm.items() if k in img.name), 16.0)
+                p.add_run().add_picture(str(img), width=Cm(w_cm))
                 c = doc.add_paragraph(); c.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 _inline(c, m.group(1), 9, italic=True)
             i += 1

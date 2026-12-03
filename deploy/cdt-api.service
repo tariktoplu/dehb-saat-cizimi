@@ -1,0 +1,17 @@
+[Unit]
+Description=CDT Saat Cizimi Karar Destek CPU API Servisi
+After=network.target
+
+[Service]
+Type=simple
+User=tarik
+WorkingDirectory=/home/tarik/Projects/TasarımDersi-DEHB
+Environment="OPENBLAS_NUM_THREADS=1"
+Environment="OMP_NUM_THREADS=2"
+Environment="CDT_CPU_THREADS=2"
+ExecStart=/home/tarik/Projects/TasarımDersi-DEHB/.venv/bin/cdt serve 0.0.0.0 8000 1
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

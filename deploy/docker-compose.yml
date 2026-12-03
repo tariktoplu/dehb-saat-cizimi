@@ -1,0 +1,19 @@
+services:
+  cdt-api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.cpu
+    container_name: cdt-karar-destek-cpu
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      - CDT_MODEL_DIR=/app/models/final
+      - CDT_CPU_THREADS=2
+      - OPENBLAS_NUM_THREADS=1
+      - OMP_NUM_THREADS=2
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "1.0"

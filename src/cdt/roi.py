@@ -1,6 +1,7 @@
 """Saat bölgesi: kör dışa aktarım, YOLO txt okuma, kırpma, klasik bulucu (R1), IoU."""
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import cv2
@@ -98,7 +99,7 @@ def ink_mask(gray: np.ndarray, cfg: dict) -> np.ndarray:
 
 
 def detect_clock_classic(img_bgr: np.ndarray, cfg: dict) -> Box | None:
-    """R1: mürekkep maskesi → morfolojik kapama → bağlı bileşenler; yoğunluk ve en-boy kuralı (Hu 2026).
+    """R1: kenar masa gölgesi temizliği → çok ölçekli morfolojik kapama → dairesellik/halka skorlu seçim (Hu 2026).
     Aday yoksa Hough daire denenir. Hiçbiri yoksa None."""
     H0, W0 = img_bgr.shape[:2]
     s = cfg.get("work_side", 1000) / max(H0, W0)
@@ -106,23 +107,48 @@ def detect_clock_classic(img_bgr: np.ndarray, cfg: dict) -> Box | None:
     H, W = img.shape[:2]
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     ink = ink_mask(gray, cfg)
-    k = max(3, int(min(H, W) * cfg["close_frac"]))
-    closed = cv2.morphologyEx(ink, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
-    n, lab, stats, _ = cv2.connectedComponentsWithStats(closed, 8)
-    best, best_area = None, 0
+
+    # Sayfa dış kenarına değen masa/gölge şeritlerini kapama öncesi temizle (saate birleşmesini önler)
+    n0, lab0, st0, _ = cv2.connectedComponentsWithStats(ink, 8)
+    mx, my = max(2, int(0.015 * W)), max(2, int(0.015 * H))
+    for i in range(1, n0):
+        x, y, w, h, _ = st0[i]
+        touches_border = (x <= mx or y <= my or (x + w) >= W - mx or (y + h) >= H - my)
+        if touches_border and (w > 0.35 * W or h > 0.35 * H or max(w, h) / max(1, min(w, h)) > 6):
+            ink[lab0 == i] = 0
+
+    best, best_score = None, -1.0
     min_side = cfg["min_side_frac"] * min(H, W)
-    for i in range(1, n):
-        x, y, w, h, _ = stats[i]
-        if min(w, h) < min_side or max(w / W, h / H) > cfg.get("max_side_frac", 1.0):
-            continue
-        aspect = w / h
-        if not (cfg["aspect_min"] <= aspect <= cfg["aspect_max"]):
-            continue
-        density = float((ink[y:y + h, x:x + w] > 0).mean())
-        if density >= cfg["density_max"] or density < cfg.get("density_min", 0.005):
-            continue
-        if w * h > best_area:
-            best, best_area = (x, y, w, h), w * h
+    for close_f in (cfg["close_frac"], cfg["close_frac"] * 1.6):
+        k = max(3, int(min(H, W) * close_f))
+        closed = cv2.morphologyEx(ink, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+        n, lab, stats, _ = cv2.connectedComponentsWithStats(closed, 8)
+        for i in range(1, n):
+            x, y, w, h, _ = stats[i]
+            if min(w, h) < min_side or max(w / W, h / H) > cfg.get("max_side_frac", 1.0):
+                continue
+            aspect = w / h
+            if not (cfg["aspect_min"] <= aspect <= cfg["aspect_max"]):
+                continue
+            sub_ink = ink[y:y + h, x:x + w]
+            density = float((sub_ink > 0).mean())
+            if density >= cfg["density_max"] or density < cfg.get("density_min", 0.005):
+                continue
+            ys, xs = np.nonzero(sub_ink)
+            if len(xs) < 20:
+                continue
+            hull = cv2.convexHull(np.stack([xs, ys], axis=1))
+            ha, hp = cv2.contourArea(hull), cv2.arcLength(hull, True)
+            hull_circ = (4.0 * math.pi * ha / (hp * hp)) if hp > 0 else 0.0
+            cx_l, cy_l = w / 2.0, h / 2.0
+            r_norm = np.hypot(xs - cx_l, ys - cy_l) / max(min(w, h) / 2.0, 1.0)
+            rim_frac = float(((r_norm >= 0.55) & (r_norm <= 1.15)).mean())
+            aspect_closeness = min(aspect, 1.0 / aspect)
+            area_norm = math.sqrt((w * h) / float(W * H))
+            score = area_norm * (0.35 + 0.65 * hull_circ) * (0.4 + 0.6 * aspect_closeness) * (0.3 + 0.7 * rim_frac)
+            if score > best_score:
+                best, best_score = (x, y, w, h), score
+
     if best is None and cfg.get("hough_fallback", True):
         g = cv2.medianBlur(gray, 5)
         circles = cv2.HoughCircles(g, cv2.HOUGH_GRADIENT, dp=1.5, minDist=min(H, W) / 4, param1=120,

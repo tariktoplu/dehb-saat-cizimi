@@ -93,3 +93,19 @@ def permutation_pvalue(score_fn: Callable[[np.ndarray], float], y: np.ndarray, n
     rng = np.random.default_rng(seed)
     ge = sum(score_fn(rng.permutation(y)) >= obs for _ in range(n_perm))
     return float((1 + ge) / (1 + n_perm))
+
+
+def expected_calibration_error(y_true, y_prob, n_bins: int = 5) -> float:
+    """Eşit aralıklı olasılık kutularında Beklenen Kalibrasyon Hatası (ECE)."""
+    y = np.asarray(y_true, dtype=float)
+    p = np.clip(np.asarray(y_prob, dtype=float), 0.0, 1.0)
+    if len(y) == 0:
+        return float("nan")
+    edges = np.linspace(0.0, 1.0, int(n_bins) + 1)
+    ece = 0.0
+    for i in range(int(n_bins)):
+        lo, hi = edges[i], edges[i + 1]
+        mask = (p >= lo) & (p <= hi if i == int(n_bins) - 1 else p < hi)
+        if np.any(mask):
+            ece += float(mask.mean()) * abs(float(y[mask].mean()) - float(p[mask].mean()))
+    return float(ece)

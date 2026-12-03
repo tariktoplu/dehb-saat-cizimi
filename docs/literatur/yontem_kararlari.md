@@ -87,15 +87,16 @@ Hepsi kırpılmış saat üzerinde çalışır; parametreler `configs/preprocess
 | P1 | P0 + aydınlatma düzeltme (gri / büyük medyan bulanıklığıyla kestirilen arka plan) + CLAHE (clip 2,0; 8×8) | V19, V26, V08 |
 | P2 | P1 + Sauvola eşikleme (pencere 25, k 0,2) → ikili mürekkep görüntüsü | 34, 32 |
 | P3 | Üç kanal: [P1 gri, CLAHE, Canny kenar] | V17, V19 |
+| P4 | Kenar koruyucu bilateral filtre + aydınlatma düzeltme + Sauvola maskesiyle kağıt zemini beyazlatma (mürekkep dışı zemin = 255) + 3 kanal [zemin-temiz CLAHE, Sauvola ikili, mesafe dönüşümü] | 34, 50, 53, V17, V19 |
 
 - Varsayılan: el yapımı öznitelikler **P2**, CNN kolları **P1**. Diğerleri ablasyonla denenir.
-- P2 parlaklık bilgisini tamamen siler; oturum/parlaklık kısayoluna karşı en güçlü savunmadır.
+- P2 ve P4 parlaklık/kağıt dokusu bilgisini ve JPEG zemin bloklarını siler; oturum/kamera kısayoluna karşı en güçlü savunmalardır.
 - Boyutlar: CNN öznitelik ve sınıflandırma 224, el yapımı 256, YOLO dedektör 640.
-- Geçerlilik: mürekkep oranı < 0,002 ("boş"), > 0,5 ("çok koyu") veya kırpma < 64 piksel ise `valid=False`; skor üretilmez.
+- Geçerlilik: mürekkep oranı < 0,002 ("boş"), > 0,5 ("çok koyu"), Laplacian varyansı < 8,0 ("çok bulanık") veya kırpma < 64 piksel ise `valid=False`; skor üretilmez.
 
 ## 5. Veri artırma
 
-Yalnızca dış fold'un eğitim kısmına, bölmeden sonra uygulanır. Doğrulama ve test görüntüleri her zaman orijinaldir.
+Yalnızca dış fold'un eğitim kısmına, bölmeden sonra uygulanır. Doğrulama ve test görüntüleri her zaman orijinaldir. İç çapraz doğrulamada (inner-CV) aynı görüntünün artırılmış kopyaları asla doğrulama katına sızdırılmaz; iç doğrulama yalnızca orijinal eğitim görüntüleri üzerinde ölçülür.
 
 | Kimlik | İçerik | Kaynak |
 |---|---|---|
@@ -103,10 +104,13 @@ Yalnızca dış fold'un eğitim kısmına, bölmeden sonra uygulanır. Doğrulam
 | A1 | Geometrik hafif: döndürme ±10°, ölçek 0,85–1,15, kaydırma ±%10, shear ±5° | 14, V01, V03 |
 | A2 | A1 + fotometrik: parlaklık/kontrast ±%25, Gauss bulanıklığı σ ≤ 1,5, Gauss gürültüsü, perspektif ≤ 0,05 | V03, V00, 25 |
 | A3 | A2 + çizgi: kalınlık (1–2 piksel genişletme/aşındırma), elastik bozulma (α 34, σ 5) | V23, 42 |
+| A4 | A2 + yerel grid bükülmesi (5×5 mesh) + 2B aydınlatma/gölge gradyanı + gamma (0,75–1,30) + çizgi kalınlığı + mikro cutout | 35, 44, V23 |
+| A5 | Kontrollü stokastik çizim politikası: hafif afin (±8°, 0,88–1,12) ardından {elastik, grid bükülme, çizgi kalınlığı, 2B gölge, gamma, fotometrik, mikro cutout} havuzundan rastgele 1–2 dönüşüm | 44, V03 |
+| A6 | Mobil saha ve JPEG dayanıklılığı: A5 + rastgele JPEG sıkıştırma (kalite 25–75) + odak/hareket bulanıklığı (σ 0,6–2,2 / 3–7 px) + genişletilmiş pozlama/gölge | 29, 31, 46, V03 |
 
 - **Yasak:** yatay/dikey çevirme, 90°/180° döndürme, mixup/cutmix, GAN. Saat yönünü ve rakam yerlerini bozarlar ya da bu veri boyutunda fayda göstermemişlerdir (V03).
 - **İstisna, yalnızca kontrol deneyi olarak:** Y1a kolu danışmanın tez kodundaki çağrının aynısıdır ve Ultralytics varsayılanlarını (yatay çevirme açık) kullanır. Amaç danışmanın yöntemini birebir tekrarlamak ve çevirmenin etkisini Y1b ile karşılaştırarak göstermektir.
-- Artırma kopya sayısı: klasik ve donmuş öznitelik kollarında eğitim görüntüsü başına DEHB 4, sağlam 16 kopya (sınıfları dengeler; 14).
+- Artırma kopya sayısı: klasik ve donmuş öznitelik kollarında eğitim görüntüsü başına DEHB 4, sağlam 16 kopya (sınıfları dengeler; 14). Yoğun artırma seçeneğinde (`_heavy`) DEHB 6, sağlam 24 kopya.
 - TTA: −2°…+2° arasında 5 sabit döndürme, olasılıkların ortalaması (V03). Ablasyon olarak denenir.
 - Her artırma seti **A0 ile karşılaştırılır**; fark tekrarların standart sapması içindeyse "kanıtlanmadı" yazılır.
 
@@ -141,8 +145,16 @@ Bir ana kolun "saatten öğrendiği" ancak K1 ve K2'yi eşli bootstrap ile geçe
 | H5 | yalnızca geo | Lojistik regresyon | abl. (yorumlanabilir) | 01, 03 |
 | H6 | yalnızca tex | Doğrusal SVM | abl. | V26 |
 | H7 | H1 + A1 kopyaları | Lojistik regresyon | abl. | 14 |
+| H8 | geo+tex, P2, A3 (kalınlık + elastik) | Lojistik regresyon (Youden) | abl. | 42, V23, 01 |
+| H9 | geo+tex, P2, A4 (grid + gölge + cutout) | Lojistik regresyon (Youden) | abl. | 35, 44, 01 |
+| H10 | geo+tex, P2, A5 (stokastik çizim) | Rastgele orman (Youden) | karş. | 44, V00, 04 |
+| H11 | geo+tex, P2, A5 | ExtraTrees (Youden) | karş. | 04, 19 |
+| H12 | geo+tex, P2, A0 | Lasso L1 + feat_jitter | abl. | 29, 04 |
+| H13 | geo+tex, P2, A6 (kamera+JPEG) | Rastgele orman (Youden) | karş. | 44, 46, 04 |
+| H14 | geo+tex, P2, A6 | Sıkı düzenlileştirilmiş RF (`rf_reg`: `max_depth∈{2,3}`, `min_samples_leaf∈{3,5}`, `max_samples=0.7`) | karş. (anti-overfit) | 01, 11, 53 |
+| H15 | geo+tex, P2, A6 | Rastgele altuzay torbalı L2-norm LR (`bag_lr`, büzüştürülmüş iç-CV `f1macro`) | karş. (anti-overfit F1) | 01, 11, 53 |
 
-Ortak hat: fold içi medyan doldurma → standartlaştırma → sınıflandırıcı, `class_weight="balanced"`. Izgara: C ∈ {0,01; 0,1; 1; 10}; RBF için gamma ∈ {scale; 0,01}; orman için max_depth ∈ {2; 3; sınırsız}.
+Ortak hat: fold içi medyan doldurma → standartlaştırma → sınıflandırıcı, `class_weight="balanced"`. Izgara: C ∈ {0,005; 0,01; 0,05; 0,1; 0,5; 1; 10}; RBF için gamma ∈ {scale; 0,01}; orman ve ExtraTrees için max_depth ∈ {2; 3; 5; sınırsız}.
 
 ### F: Donmuş ön eğitimli CNN öznitelikleri + klasik sınıflandırıcı
 
@@ -163,6 +175,26 @@ Gövde eğitilmez; ImageNet ağırlıklı ağın havuzlanmış özniteliği alı
 | F11 | F1, girdi P3 | Lojistik regresyon | abl. (ön işleme) | V17, V19 |
 | F12 | F1, girdi P2 | Lojistik regresyon | abl. | 34 |
 | F13 | ResNet50 özniteliği + geo + tex | Lojistik regresyon | karş. (hibrit) | V19, V07, V21 |
+| F14 | DenseNet121, P1, A0 | Shrinkage LDA (Youden) | karş. | 15, 52, V01 |
+| F15 | DenseNet121, P1, A1 | Lojistik regresyon (Youden) | abl. (artırma) | 15, 14 |
+| F16 | DenseNet121, P1, A3 | Lojistik regresyon (Youden) | abl. (artırma) | 15, 42, V23 |
+| F17 | DenseNet121, P1, A4 | Lojistik regresyon (Youden) | abl. (artırma) | 15, 35, 44 |
+| F18 | DenseNet121, P1, A5 | Lojistik regresyon (Youden) | karş. (artırma) | 15, 44, V01 |
+| F19 | DenseNet121, P1, A5 | Shrinkage LDA (Youden) | karş. | 15, 52, 44 |
+| F20 | DenseNet121 + TTA, P1, A5 | Lojistik regresyon (Youden) | abl. (A5+TTA) | 15, V03, 44 |
+| F21 | EfficientNet-B0, P1, A5 | SelectKBest + LR (Youden) | karş. | V08, 25, 04 |
+| F22 | DenseNet121 + geo + tex, P1, A5 | Lojistik regresyon (Youden) | karş. (hibrit) | V19, V21, 01 |
+| F23 | DenseNet121 + EfficientNet-B0 + geo + tex, P1, A5 | SelectKBest + Shrinkage LDA (Youden) | karş. (çoklu hibrit) | V01, V28, V19, 52 |
+| F24 | DenseNet121, P2 (Sauvola ikili), A5 | Shrinkage LDA (Youden) | abl. (parlaklıksız) | 34, 15, 50 |
+| F25 | DenseNet121, P4 (zemin beyazlatma), A6 | Lojistik regresyon (Youden) | karş. (kamera+kısayolsuz) | 15, 34, 50, 53 |
+| F26 | DenseNet121, P1, A6 (kamera+JPEG) | Lojistik regresyon (Youden) | karş. (kamera dayanıklı) | 15, 31, 46 |
+| F27 | DenseNet121 + EfficientNet-B0 + geo + tex, P4, A6 | SelectKBest + LR (Youden) | karş. (çoklu P4 hibrit) | V01, V19, 50 |
+| F28 | DenseNet121, P1, A6 | Fold-içi PCA darboğazı (`k∈{4,8,12}`) + güçlü L2 LR (`pca_lr`, Youden) | karş. (anti-overfit) | 15, 52, 53 |
+| F29 | DenseNet121, P1, A6 | 0-hiperparametreli L2 kosinüs prototip sınıflandırıcı (`nc_cosine`, Youden) | karş. (anti-overfit) | 15, 52 |
+| F30 | DenseNet121, P4, A6 | P4 zemin beyazlatma + fold-içi PCA darboğazı (`pca_lr`, Youden) | karş. (anti-overfit) | 15, 34, 50, 53 |
+| F31 | DenseNet121, P1, A4 | Rastgele altuzay torbalı L2-norm LR (`bag_lr`, büzüştürülmüş iç-CV `f1macro`) | karş. (anti-overfit F1) | 15, 35, 52 |
+| F32 | DenseNet121, P1, A6 | Kamera dayanıklı `A6` + rastgele altuzay torbalı L2-norm LR (`bag_lr`, `f1macro`) | karş. (anti-overfit F1) | 15, 46, 52 |
+| F33 | DenseNet121, P1, A4 | 0-hiperparametreli kosinüs prototip (`nc_cosine`, büzüştürülmüş iç-CV `f1macro`) | karş. (anti-overfit F1) | 15, 35, 52 |
 
 ### T: İnce ayar (yüksek aşırı öğrenme riski; ikincil)
 
@@ -197,12 +229,17 @@ Erken durdurma, dış eğitim kısmından ayrılan tabakalı %20'lik iç doğrul
 |---|---|---|
 | E1 | H1, F1 ve Y2 fold dışı olasılıklarının ağırlıksız ortalaması | V01, V28 |
 | E2 | H1 ve F1 ortalaması (eğitim gerektirmeyen derin kol) | V01 |
+| E3 | H10, F18, F21 ve F22 ortalaması (CPU-dostu artırmalı çoklu kol) | V01, V28, 05 |
+| E4 | H9, F17, F18 ve F22 ortalaması (A4/A5 çoklu artırma + klinik hibrit) | V01, V28, 52 |
+| E5 | H13, F17, F25 ve F26 ortalaması (P4 zemin beyazlatma + A6 kamera/JPEG dayanıklı topluluk) | V01, V28, 53 |
+| E6 | H14, F28, F29 ve F30 ortalaması (düşük kapasiteli anti-overfit ve kamera/kısayol dayanıklı topluluk) | V01, V28, 52, 53 |
+| E7 | H15, F31, F32 ve F33 ortalaması (rastgele altuzay torbalama + 0-hiperparametre prototip + büzüştürülmüş iç-CV `F1-Makro` eşikli topluluk) | V01, V28, 52, 53 |
 
 Üyeler önceden sabittir; sonuçlara bakarak üye seçilmez.
 
 ## 7. Sınıf dengesizliği
 
-Varsayılan `class_weight="balanced"` (klasik kollar) ve ağırlıklı kayıp (T kolları). Ablasyon olarak: (a) azınlık sınıfını daha çok artırma (Bölüm 5), (b) fold içi SMOTE (yalnızca öznitelik kolları; 47), (c) focal loss (T4). Eşik 0,5 ile raporlanır; ayrıca iç CV'de Youden ile seçilen eşik "eşikli" etiketiyle verilir.
+Varsayılan `class_weight="balanced"` (klasik kollar) ve ağırlıklı kayıp (T kolları). Ablasyon olarak: (a) azınlık sınıfını daha çok artırma (Bölüm 5), (b) fold içi SMOTE / ADASYN / `feat_jitter` (yalnızca öznitelik kolları; 47), (c) focal loss (T4). Eşik 0,5 ile raporlanır; ayrıca iç CV'de Youden J ile seçilen eşik (`class_weight+youden`) sızıntısız olarak yalnızca iç doğrulama katlarından öğrenilir.
 
 ## 8. Doğrulama protokolü
 
@@ -237,9 +274,11 @@ Varsayılan `class_weight="balanced"` (klasik kollar) ve ağırlıklı kayıp (T
 - F, T ve Y2 kolları: Grad-CAM (G1). Y3 (tam sayfa) için ısı haritası enerjisinin saat kutusu içinde kalan oranı raporlanır (16, 50).
 - Y1 kolları: tahmin kutuları ve güven skorları.
 
-## 12. Uygulama (arayüz)
+## 12. Uygulama (arayüz, GPU'suz sunucu ve mobil entegrasyon)
 
-Streamlit. Akış: fotoğraf yükle → saat bul (R2, sonra R1) → ön işleme → seçilen hat → olasılık, öznitelik tablosu, kırpılmış saat, ısı haritası, uyarı metni. Geçersiz girdide ya da saat bulunamadığında "analiz edilemedi". Düşük güvenli tahminde (olasılık 0,4–0,6) "uzman incelemesi önerilir" (V28).
+- **Yerel Arayüz (Streamlit):** `app/main.py`. Akış: fotoğraf yükle → saat bul (R2, sonra R1) → ön işleme → seçilen hat → olasılık, öznitelik tablosu, kırpılmış saat, ısı haritası, uyarı metni.
+- **GPU'suz Sunucu API ve Mobil PWA:** `src/cdt/api.py` (`cdt serve`). Yalnızca CPU, RAM ve depolama bulunan sunucu için `torch.inference_mode()` + klasik `R1` bulucu (veya varsa `y0.pt`) ile `/api/v1/analyze`, `/api/v1/health`, `/api/v1/model-info` REST uç noktaları ve mobil kamera destekli `/mobile` web arayüzü; Flutter ve React Native istemci şablonları (`mobile/`).
+- Geçersiz girdide ya da saat bulunamadığında "analiz edilemedi". Düşük güvenli tahminde (olasılık 0,4–0,6) "uzman incelemesi önerilir" (V28). Ham fotoğraflar bellekte işlenir, sunucu diskinde saklanmaz.
 
 ## 13. Danışmana sorulacak açık sorular
 
@@ -251,3 +290,7 @@ Streamlit. Akış: fotoğraf yükle → saat bul (R2, sonra R1) → ön işleme 
 ## Değişiklik günlüğü
 
 - 17.11.2026: v1. Üç derin araştırma turu, `docs/literatur/makaleler/` altındaki tam metinler ve danışmanın çalışması (V00) temel alınarak yazıldı. Ön eğitimli ağırlıkların serbest olduğu danışmandan teyit edildi.
+- 30.11.2026: v2. Açık kontur geometrik öznitelik düzeltmesi ve 8 yeni klinik öznitelik, A4/A5 veri artırma setleri, gruplu sızıntısız iç-CV, Shrinkage LDA / L1 / SelectKBest / ExtraTrees, iç-CV Youden eşik kalibrasyonu, yeni karşılaştırma/ablasyon deneyleri (`H8–H12`, `F14–F24`, `E3–E4`) ve GPU'suz CPU sunucu + FastAPI/mobil entegrasyon mimarisi eklendi (`docs/literatur/ileri_literatur_ve_yontemler.md`). Ana kollar (`H1, F1, Y2`) değişmeden korundu.
+- 01.12.2026: v3. Zorlama testlerinde tespit edilen 5 bulgu için iyileştirmeler: `youden_threshold` `np.inf` ve `0.85` tavan hatası giderildi; `P4` (bilateral + kağıt zemini beyazlatma + 3 kanal) ön işleme ve `A6` (JPEG + odak/hareket bulanıklığı) artırma setleri eklendi; `R1` klasik bulucuya masa kenarı temizliği ve şekil/halka puanlaması eklendi; `H13, F25–F27, E5` deneyleri ile FastAPI warmup ve manuel `box` desteği tanımlandı.
+- 03.12.2026: v4. Düşük kapasiteli aşırı öğrenme karşıtı modeller (`pca_lr`, `nc_cosine`, `rf_reg`), `H14, F28–F30, E6` kolları ve 6'lı anti-overfitting test protokolü (Train–OOF açığı + ECE, LPOCV, Cross-Session `20220103↔20220309`, görünmemiş taze tohum CV + Double-Nested Seçici, algısal hash/kosinüs yakın-kopya denetimi, tam boru hattı permütasyon testi) eklendi.
+- 03.12.2026: v5. Aşırı öğrenmeyi azaltarak F1-Makro, F1 (DEHB) ve MCC'yi iyileştirmek üzere rastgele altuzay torbalı L2-norm LR (`bag_lr`), `0.50`'ye %25 büzüştürülmüş iç-CV `F1-Makro` eşik kalibrasyonu (`f1macro_threshold`) ve `H15, F31–F33, E7` kolları eklendi.

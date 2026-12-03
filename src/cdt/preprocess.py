@@ -53,6 +53,9 @@ def preprocess(crop_bgr: np.ndarray, variant: str, size: int, cfg: dict) -> PreR
         return PreResult(None, False, "bos", ink)
     if ink > cfg["ink_max"]:
         return PreResult(None, False, "cok_koyu", ink)
+    blur_min = float(cfg.get("blur_lap_min", 0.0))
+    if blur_min > 0.0 and float(cv2.Laplacian(g, cv2.CV_64F).var()) < blur_min:
+        return PreResult(None, False, "cok_bulanik", ink)
     if variant == "P0":
         img = g
     elif variant == "P1":
@@ -62,6 +65,17 @@ def preprocess(crop_bgr: np.ndarray, variant: str, size: int, cfg: dict) -> PreR
     elif variant == "P3":
         p1 = clahe(corr, cfg)
         img = np.dstack([corr, p1, cv2.Canny(p1, cfg["canny_low"], cfg["canny_high"])])
+    elif variant == "P4":
+        # Kenar koruyucu filtre + kağıt zemini beyazlatma (JPEG/kağıt kısayollarını temizler) + 3 kanal
+        g_clean = cv2.bilateralFilter(g, 5, 25, 25)
+        corr_c = illumination_correct(g_clean, cfg)
+        bin_c = sauvola_binary(corr_c, cfg)
+        near_ink = cv2.dilate((bin_c == 0).astype(np.uint8),
+                              cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+        clean_gray = np.where(near_ink > 0, clahe(corr_c, cfg), 255).astype(np.uint8)
+        dist = cv2.distanceTransform((bin_c == 0).astype(np.uint8), cv2.DIST_L2, 3)
+        dist_u8 = np.clip(255.0 - (dist / max(float(dist.max()), 1.0)) * 255.0, 0, 255).astype(np.uint8)
+        img = np.dstack([clean_gray, bin_c, dist_u8])
     else:
         raise ValueError(f"Bilinmeyen ön işleme varyantı: {variant}")
     return PreResult(np.ascontiguousarray(img), True, None, ink)

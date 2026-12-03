@@ -58,3 +58,15 @@ def test_feature_keys_stable():
 def test_empty_binary_gives_nans():
     f = geo_features(np.full((256, 256), 255, np.uint8))
     assert math.isnan(f["outer_circularity"]) and f["ink_ratio"] == 0
+
+
+def test_open_circle_still_detects_interior_components():
+    img = make_clock(512)
+    # Sağ tarafta büyük bir çember boşluğu aç (açık kontur simülasyonu)
+    img[220:300, 400:480] = 255
+    f = geo_features(_bin(img))
+    assert f["n_components"] >= 8
+    assert f["contour_closure"] < 0.8
+    assert not math.isnan(f["digit_angle_cv"])
+    assert not math.isnan(f["ul_quad_ratio"])
+    assert 0 <= f["ring_center_ratio"] <= 1 and 0 <= f["ring_mid_ratio"] <= 1 and 0 <= f["ring_outer_ratio"] <= 1

@@ -64,6 +64,15 @@ def test_classic_detector_returns_none_on_blank_page():
     assert detect_clock_classic(np.full((1600, 1200, 3), 245, np.uint8), CFG) is None
 
 
+def test_classic_detector_ignores_dark_desk_border():
+    page, truth = make_page(make_clock(400, seed=2), clutter=True, seed=2)
+    # Sayfanın sol ve üst kenarına koyu masa kenarı çizgisi ekle
+    page[:35, :] = 35
+    page[:, :35] = 35
+    found = detect_clock_classic(page, CFG)
+    assert found is not None and iou(found, truth) >= 0.7
+
+
 def test_load_roi_table_rejects_zero_or_two_boxes(tmp_path):
     lab = tmp_path / "labels"
     lab.mkdir()

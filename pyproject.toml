@@ -5,7 +5,9 @@ description = "Saat çizimi fotoğraflarından DEHB/sağlam sınıflandırması 
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "albumentations>=2.0.8",
+    "fastapi>=0.165.0",
     "grad-cam>=1.5.7",
+    "httpx>=0.28.1",
     "imbalanced-learn>=0.14.2",
     "numpy>=2.5.5",
     "opencv-python-headless>=5.0.0.93",
@@ -13,6 +15,7 @@ dependencies = [
     "pillow>=13.0.0",
     "pyarrow>=26.0.1",
     "pytest>=9.2.0",
+    "python-multipart>=0.0.34",
     "pyyaml>=6.0.3",
     "scikit-image>=0.26.0",
     "scikit-learn>=1.9.1",
@@ -21,6 +24,7 @@ dependencies = [
     "torch>=2.15.0",
     "torchvision>=0.29.2",
     "ultralytics>=8.4.215",
+    "uvicorn>=0.54.0",
 ]
 
 [project.scripts]

@@ -263,7 +263,9 @@ def cmd_tables(args):
 def cmd_controls(args):
     """Her kolu K1 ve K2 kontrollerine karşı eşli bootstrap ile karşılaştırır → docs/raporlar/kontroller.md"""
     from cdt.ensemble import comparison_table, latest_run
-    arms = args.rest or ["H1", "H4", "H7", "F1", "F2", "F5", "F6", "F12", "E2", "Y1a", "Y1b", "Y2", "T1"]
+    arms = args.rest or ["H1", "H4", "H7", "H9", "H10", "H11", "H13", "H14", "H15", "F1", "F2", "F5", "F6", "F12",
+                         "F14", "F16", "F17", "F18", "F19", "F21", "F22", "F23", "F24", "F25", "F26", "F27",
+                         "F28", "F29", "F30", "F31", "F32", "F33", "E2", "E3", "E4", "E5", "E6", "E7", "Y1a", "Y1b", "Y2", "T1"]
     lines = ["**Tablo 3. Kolların kontrol modellerine karşı farkı** (ΔAUC = kol − kontrol; eşli tabakalı bootstrap "
              "%95 GA, ortak tekrarlar üzerinde)", "",
              "| Kol | ΔAUC (kol − K1) | %95 GA | ΔAUC (kol − K2) | %95 GA | K1 ve K2'yi geçiyor mu? |",
@@ -286,6 +288,48 @@ def cmd_controls(args):
 COMMANDS = {"tables": cmd_tables, "controls": cmd_controls, "export": cmd_export, "y0": cmd_y0, "ensemble": cmd_ensemble, "perm": cmd_perm, "compare": cmd_compare, "manifest": cmd_manifest, "audit": cmd_audit, "splits": cmd_splits, "preprocess-qc": cmd_preprocess_qc,
             "run": cmd_run, "summary": cmd_summary,
             "blind-export": cmd_blind_export, "annotate": cmd_annotate, "roi-eval": cmd_roi_eval}
+
+
+def cmd_serve(args):
+    """GPU'suz CPU sunucuda FastAPI REST API ve mobil PWA arayüzünü başlatır."""
+    import os
+    import uvicorn
+    host = args.rest[0] if len(args.rest) > 0 else "0.0.0.0"
+    port = int(args.rest[1]) if len(args.rest) > 1 else 8000
+    workers = int(args.rest[2]) if len(args.rest) > 2 else 1
+    os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+    uvicorn.run("cdt.api:app", host=host, port=port, workers=workers)
+
+
+def cmd_benchmark_cpu(args):
+    """Dışa aktarılan modelin GPU'suz CPU çıkarım süresini (ms) sentetik sayfa üzerinde ölçer."""
+    from pathlib import Path
+    import tempfile
+    import time
+    import cv2
+    from cdt.predict import analyze
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from tests.synthetic import make_clock, make_page
+
+    mdir = ROOT / "models" / "final"
+    if not (mdir / "meta.yaml").exists():
+        sys.exit(f"{mdir} yok; önce 'cdt export <DENEY_ID>' çalıştırın")
+    page, _ = make_page(make_clock(420, seed=5), seed=5)
+    with tempfile.NamedTemporaryFile(suffix=".jpg") as f:
+        cv2.imwrite(f.name, page)
+        analyze(Path(f.name), mdir, detector_mode="classic")  # ısınma
+        times = []
+        for _ in range(5):
+            t0 = time.perf_counter()
+            r = analyze(page, mdir, detector_mode="classic")
+            times.append((time.perf_counter() - t0) * 1000.0)
+    print(f"CPU çıkarım (detector=classic, 5 tekrar): ort={sum(times)/len(times):.1f} ms "
+          f"min={min(times):.1f} ms max={max(times):.1f} ms status={r.status}")
+
+
+COMMANDS["serve"] = cmd_serve
+COMMANDS["benchmark-cpu"] = cmd_benchmark_cpu
 
 
 def main(argv=None):

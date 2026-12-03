@@ -1,0 +1,6 @@
+*
+!deploy/constraints.txt
+!configs
+!src
+!models/final
+**/__pycache__

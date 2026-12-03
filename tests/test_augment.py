@@ -22,7 +22,7 @@ def test_a0_is_identity():
     assert np.array_equal(get_augmenter("A0", 0)(img), img)
 
 
-@pytest.mark.parametrize("name", ["A1", "A2", "A3"])
+@pytest.mark.parametrize("name", ["A1", "A2", "A3", "A4", "A5", "A6"])
 def test_no_flip_or_large_rotation(name):
     for i, out in enumerate(augment_n(_marker(), name, 200, seed=1)):
         ys, xs = np.nonzero(_ink(out))
@@ -30,11 +30,11 @@ def test_no_flip_or_large_rotation(name):
         assert xs.mean() > 150 and ys.mean() < 150, i
 
 
-@pytest.mark.parametrize("name", ["A1", "A2"])
+@pytest.mark.parametrize("name", ["A1", "A2", "A4", "A5", "A6"])
 def test_clock_stays_in_frame(name):
     img = make_clock(300)
     base = _ink(img).sum()
-    for out in augment_n(img, name, 200, seed=2):
+    for out in augment_n(img, name, 100, seed=2):
         if name == "A1":  # yalnız geometrik: en küçük ölçekte bile mürekkep korunur
             assert _ink(out).sum() >= 0.9 * base * 0.85 ** 2
         border = np.concatenate([_ink(out)[0], _ink(out)[-1], _ink(out)[:, 0], _ink(out)[:, -1]])

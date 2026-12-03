@@ -1,4 +1,7 @@
-"""Donmuş ImageNet gövdelerinden öznitelik çıkarımı ve F kolları (spec Bölüm 6-F)."""
+"""Donmuş ImageNet gövdelerinden öznitelik çıkarımı ve F kolları (spec Bölüm 6-F).
+
+Tekli ve çoklu gövde füzyonu (örn. densenet121+efficientnet_b0+geo+tex) desteklenir.
+"""
 from __future__ import annotations
 
 from functools import lru_cache
@@ -19,7 +22,7 @@ def to_rgb(img: np.ndarray) -> np.ndarray:
     return np.repeat(img[:, :, None], 3, axis=2) if img.ndim == 2 else img
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=4)
 def _model(backbone: str, pretrained: bool, device: str):
     import torch
     import torchvision.models as tvm
@@ -50,7 +53,7 @@ def embed(images: list[np.ndarray], backbone: str, device: str | None = None, pr
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
     m = _model(backbone, pretrained, device)
     out = []
-    with torch.no_grad():
+    with torch.inference_mode():
         for i in range(0, len(images), batch):
             x = np.stack([(to_rgb(im).astype(np.float32) / 255 - MEAN) / STD for im in images[i:i + batch]])
             t = torch.from_numpy(x.transpose(0, 3, 1, 2)).float().to(device)
@@ -96,9 +99,10 @@ def aug_embedding_table(train: pd.DataFrame, backbone: str, pre: str, aug: str, 
                         roi: str) -> tuple[pd.DataFrame, np.ndarray]:
     from cdt.augment import _image_seed, augment_n, copies_per_class
     from cdt.predict_utils import load_crop
+    heavy = aug.endswith("_heavy")
     keys, ys = [], []
     for r in train.itertuples():
-        n = copies_per_class(int(r.label))
+        n = copies_per_class(int(r.label), heavy=heavy)
         keys += [f"{r.image_id}#{k}" for k in range(n)]
         ys += [int(r.label)] * n
 
@@ -106,9 +110,11 @@ def aug_embedding_table(train: pd.DataFrame, backbone: str, pre: str, aug: str, 
     def copies(iid: str, n: int):
         return augment_n(load_crop(iid, roi), aug, n, _image_seed(iid, aug))
 
+    label_map = dict(zip(train.image_id, train.label.astype(int)))
+
     def loader(key: str):
         iid, k = key.split("#")
-        n = copies_per_class(int(train.set_index("image_id").loc[iid, "label"]))
+        n = copies_per_class(label_map[iid], heavy=heavy)
         return _prep(copies(iid, n)[int(k)], pre, size)
     t = _embed_cached(keys, loader, backbone, cache_path(backbone, pre, size, roi, f"_{aug}"))
     return t, np.array(ys)
@@ -150,33 +156,75 @@ def combine_features(emb: pd.DataFrame, hand: pd.DataFrame) -> pd.DataFrame:
     return pd.concat([emb, hand.loc[emb.index]], axis=1)
 
 
+def build_feature_matrix(ids: list[str], ozellik: str, preprocess: str, roi: str, size: int = 224) -> pd.DataFrame:
+    """Tek veya çoklu CNN gövdesi + el yapımı (geo/tex) özniteliklerini birleştirir."""
+    parts = ozellik.split("+")
+    bb_parts = [p.replace("_tta", "") for p in parts if p not in ("geo", "tex")]
+    hand_parts = tuple(p for p in parts if p in ("geo", "tex"))
+    blocks = []
+    for bb in bb_parts:
+        df_b = embedding_table(ids, bb, preprocess, size, roi)
+        if len(bb_parts) > 1:
+            df_b = df_b.add_prefix(f"{bb}_")
+        blocks.append(df_b)
+    if hand_parts:
+        from cdt.features_handcrafted import feature_table
+        blocks.append(feature_table(ids, hand_parts, roi=roi))
+    return pd.concat(blocks, axis=1) if len(blocks) > 1 else blocks[0]
+
+
+def build_aug_matrix(train_df: pd.DataFrame, ozellik: str, preprocess: str, aug: str, roi: str,
+                     size: int = 224, seed: int = 42) -> tuple[pd.DataFrame, np.ndarray]:
+    """Çoklu gövde ve el yapımı öznitelikler için artırılmış eğitim matrisini üretir."""
+    parts = ozellik.split("+")
+    bb_parts = [p.replace("_tta", "") for p in parts if p not in ("geo", "tex")]
+    hand_parts = tuple(p for p in parts if p in ("geo", "tex"))
+    blocks = []
+    ys = None
+    for bb in bb_parts:
+        df_b, y_b = aug_embedding_table(train_df, bb, preprocess, aug, size, roi)
+        if len(bb_parts) > 1:
+            df_b = df_b.add_prefix(f"{bb}_")
+        blocks.append(df_b)
+        ys = y_b
+    if hand_parts:
+        from cdt.augment import augmented_feature_rows
+        Xa, ya = augmented_feature_rows(train_df, aug, roi, seed)
+        keep = [c for c in Xa.columns if ("geo" in hand_parts and c.startswith("geo_"))
+                or ("tex" in hand_parts and (c.startswith("tex_") or c.startswith("hog_")))]
+        blocks.append(Xa[keep])
+        if ys is None:
+            ys = ya
+    return (pd.concat(blocks, axis=1) if len(blocks) > 1 else blocks[0]), ys
+
+
 @register_arm("F")
 def arm_f(exp: Experiment, train: pd.DataFrame, test_ids: list[str], seed: int) -> pd.DataFrame:
-    from cdt.models_classic import _grid, fit_predict_nested
+    from cdt.models_classic import _grid, fit_predict_nested, make_pipeline, calibrate_to_half
     size = load_yaml("configs/preprocess.yaml")["sizes"]["cnn"]
     parts = exp.ozellik.split("+")
-    bb = parts[0].replace("_tta", "")
+    use_tta = any(p.endswith("_tta") for p in parts)
+    bb_parts = [p.replace("_tta", "") for p in parts if p not in ("geo", "tex")]
     ids = list(train.image_id) + list(test_ids)
-    X = embedding_table(ids, bb, exp.preprocess, size, exp.roi)
-    if len(parts) > 1:
-        from cdt.features_handcrafted import feature_table
-        X = combine_features(X, feature_table(ids, tuple(parts[1:]), roi=exp.roi))
+    X = build_feature_matrix(ids, exp.ozellik, exp.preprocess, exp.roi, size)
     invalid = X.isna().all(axis=1)
     tr = [i for i in train.image_id if not invalid[i]]
     y = train.set_index("image_id").loc[tr, "label"].to_numpy()
     X_tr = X.loc[tr]
     if exp.augment != "A0":
-        Xa, ya = aug_embedding_table(train[train.image_id.isin(tr)], bb, exp.preprocess, exp.augment, size, exp.roi)
+        Xa, ya = build_aug_matrix(train[train.image_id.isin(tr)], exp.ozellik, exp.preprocess,
+                                  exp.augment, exp.roi, size, seed)
         X_tr, y = pd.concat([X_tr, Xa[X_tr.columns]]), np.concatenate([y, ya])
     ok = [i for i in test_ids if not invalid[i]]
-    imb = "smote" if exp.dengesizlik == "smote" else "class_weight"
-    if parts[0].endswith("_tta"):
-        from cdt.models_classic import make_pipeline
-        from sklearn.base import clone
-        _, best = fit_predict_nested(X_tr, y, X.loc[ok], exp.model, _grid(exp.model), seed=seed, imbalance=imb)
+    imb = exp.dengesizlik if exp.dengesizlik and exp.dengesizlik != "yok" else "class_weight"
+    if use_tta and len(bb_parts) == 1 and len(parts) == 1:
+        _, best, thr = fit_predict_nested(X_tr, y, X.loc[ok], exp.model, _grid(exp.model),
+                                          seed=seed, imbalance=imb, return_threshold=True)
         pipe = make_pipeline(exp.model, imb, seed=seed).set_params(**best).fit(X_tr, y)
-        views = tta_embedding_tables(ok, bb, exp.preprocess, size, exp.roi)
+        views = tta_embedding_tables(ok, bb_parts[0], exp.preprocess, size, exp.roi)
         p = np.mean([pipe.predict_proba(v.loc[ok])[:, 1] for v in views], axis=0)
+        if any(k in imb for k in ("youden", "f1macro")):
+            p = calibrate_to_half(p, thr)
     else:
         p, _ = fit_predict_nested(X_tr, y, X.loc[ok], exp.model, _grid(exp.model), seed=seed, imbalance=imb)
     out = pd.DataFrame({"image_id": test_ids, "y_prob": 0.5, "status": "analiz_edilemedi"}).set_index("image_id")
