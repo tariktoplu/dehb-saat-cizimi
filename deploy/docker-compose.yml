@@ -12,8 +12,14 @@ services:
       - CDT_CPU_THREADS=2
       - OPENBLAS_NUM_THREADS=1
       - OMP_NUM_THREADS=2
+      - CDT_ACCESS_TOKEN=${CDT_ACCESS_TOKEN:-}
+    networks: [default, degel_default]
     deploy:
       resources:
         limits:
           memory: 1G
           cpus: "1.0"
+
+networks:
+  degel_default:
+    external: true   # VPS'te Degel Caddy ile aynı ağ (cdt-api adıyla erişilir); yerelde: docker network create degel_default

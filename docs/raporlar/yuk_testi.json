@@ -1,0 +1,146 @@
+{
+ "payload_kb": 77.9,
+ "sequential_ms": [
+  899.8,
+  954.5,
+  1007.9,
+  890.8,
+  845.6,
+  830.9,
+  962.2,
+  917.5,
+  796.5,
+  856.3,
+  886.9,
+  840.4,
+  902.9,
+  876.2,
+  944.3,
+  915.4,
+  872.4,
+  873.8,
+  866.3,
+  878.9,
+  844.5,
+  832.1,
+  787.1,
+  851.3,
+  941.4,
+  909.8,
+  951.4,
+  916.8,
+  807.6,
+  837.2
+ ],
+ "sequential_status": [
+  200
+ ],
+ "concurrent": [
+  {
+   "concurrency": 1,
+   "n": 8,
+   "rps": 1.27,
+   "p50_ms": 788.2,
+   "p95_ms": 796.2,
+   "errors": 0
+  },
+  {
+   "concurrency": 2,
+   "n": 16,
+   "rps": 1.15,
+   "p50_ms": 1646.6,
+   "p95_ms": 1910.8,
+   "errors": 0
+  },
+  {
+   "concurrency": 4,
+   "n": 32,
+   "rps": 1.13,
+   "p50_ms": 3538.1,
+   "p95_ms": 3814.9,
+   "errors": 0
+  },
+  {
+   "concurrency": 8,
+   "n": 64,
+   "rps": 1.17,
+   "p50_ms": 6870.6,
+   "p95_ms": 7173.6,
+   "errors": 0
+  }
+ ],
+ "scenarios": {
+  "Ge\u00e7erli sentetik sayfa": {
+   "http": 200,
+   "status": "ok",
+   "reason": null,
+   "prob": 0.1096,
+   "band": "dusuk",
+   "detail": null
+  },
+  "Bo\u015f beyaz sayfa": {
+   "http": 200,
+   "status": "analiz_edilemedi",
+   "reason": "saat_bulunamadi",
+   "prob": null,
+   "band": null,
+   "detail": null
+  },
+  "Karanl\u0131k g\u00f6r\u00fcnt\u00fc": {
+   "http": 200,
+   "status": "analiz_edilemedi",
+   "reason": "cok_koyu",
+   "prob": null,
+   "band": null,
+   "detail": null
+  },
+  "A\u015f\u0131r\u0131 odak kayb\u0131 (\u03c3=18)": {
+   "http": 200,
+   "status": "analiz_edilemedi",
+   "reason": "saat_bulunamadi",
+   "prob": null,
+   "band": null,
+   "detail": null
+  },
+  "G\u00f6r\u00fcnt\u00fc olmayan dosya": {
+   "http": 400,
+   "status": null,
+   "reason": null,
+   "prob": null,
+   "band": null,
+   "detail": "Ge\u00e7ersiz g\u00f6r\u00fcnt\u00fc dosyas\u0131: cannot identify image file <_io.BytesIO object at 0x7fb6ed0e8270>"
+  },
+  "Bo\u015f dosya": {
+   "http": 400,
+   "status": null,
+   "reason": null,
+   "prob": null,
+   "band": null,
+   "detail": "Bo\u015f g\u00f6r\u00fcnt\u00fc verisi."
+  },
+  "12 MB \u00fcst\u00fc dosya": {
+   "http": 413,
+   "status": null,
+   "reason": null,
+   "prob": null,
+   "band": null,
+   "detail": "G\u00f6r\u00fcnt\u00fc \u00e7ok b\u00fcy\u00fck (en fazla 12 MB ve 40 megapiksel)."
+  },
+  "Ge\u00e7ersiz kutu parametresi": {
+   "http": 400,
+   "status": null,
+   "reason": null,
+   "prob": null,
+   "band": null,
+   "detail": "box de\u011ferleri 0\u20131 aras\u0131nda 4 say\u0131 olmal\u0131d\u0131r."
+  },
+  "JSON (base64) g\u00f6vdesi": {
+   "http": 200,
+   "status": "ok",
+   "reason": null,
+   "prob": 0.1096,
+   "band": "dusuk",
+   "detail": null
+  }
+ }
+}

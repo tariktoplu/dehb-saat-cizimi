@@ -173,7 +173,13 @@ def build(md_path: Path) -> Path:
             t.autofit = False
             lens = [max(7 if ncol >= 7 else 4, min(24 if ncol >= 7 else 60, max(len(re.sub(r"[*`]", "", r[c])) if c < len(r) else 0 for r in rows)))
                     for c in range(ncol)]
-            widths = [Cm(16.0 * L / sum(lens)) for L in lens]
+            w_cm = [16.0 * L / sum(lens) for L in lens]
+            small = [i for i, w in enumerate(w_cm) if w < 1.6]
+            if ncol <= 6 and small and len(small) < ncol:
+                spare = sum(w for i, w in enumerate(w_cm) if i not in small)
+                need = 16.0 - 1.6 * len(small)
+                w_cm = [1.6 if i in small else w * need / spare for i, w in enumerate(w_cm)]
+            widths = [Cm(w) for w in w_cm]
             fs = 8 if ncol >= 7 else 9.5
             for c_i, w in enumerate(widths):
                 t.columns[c_i].width = w  # LibreOffice genişliği tblGrid'den okur
@@ -204,7 +210,10 @@ def build(md_path: Path) -> Path:
                 p.paragraph_format.keep_with_next = True
                 widths_cm = {"mobil": 4.2, "akis": 8.0, "roc": 10.5, "karisiklik": 11.0, "model_karsilastirma": 14.0,
                              "kamera": 12.0, "denetim_v2": 13.0, "gantt": 13.0, "mimari": 15.0,
-                             "overfit": 13.0, "oturumlar": 15.0}
+                             "overfit": 13.0, "oturumlar": 15.0, "f_cm_izgara": 14.0, "f_metrik_isi": 11.5, "f_auc_ga": 9.5,
+                             "f_aile": 11.0, "f_pr_": 15.5, "f_kalibrasyon": 14.5, "f_esik": 15.0, "f_olasilik": 14.5,
+                             "f_delta": 15.0, "f_yuk": 14.0, "f_ablasyon": 15.5, "f_veri": 13.5,
+                             "f_onisleme": 15.0, "f_artirma": 14.0}
                 w_cm = next((w for k, w in widths_cm.items() if k in img.name), 16.0)
                 p.add_run().add_picture(str(img), width=Cm(w_cm))
                 c = doc.add_paragraph(); c.alignment = WD_ALIGN_PARAGRAPH.CENTER

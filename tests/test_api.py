@@ -131,3 +131,25 @@ def test_oversized_inputs_are_rejected():
     r = TestClient(api.create_app()).post("/api/v1/analyze", content=b"x" * (api.MAX_BODY_BYTES + 1),
                                           headers={"content-type": "application/json"})
     assert r.status_code == 413
+
+
+def test_pwa_png_icons_and_manifest(api_client):
+    for size in (192, 512):
+        r = api_client.get(f"/icon-{size}.png")
+        assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+        img = cv2.imdecode(np.frombuffer(r.content, np.uint8), cv2.IMREAD_COLOR)
+        assert img.shape[:2] == (size, size)
+    sizes = {i["sizes"] for i in api_client.get("/manifest.webmanifest").json()["icons"]}
+    assert {"192x192", "512x512"} <= sizes
+
+
+def test_access_token_protects_analyze(api_client, monkeypatch):
+    monkeypatch.setenv("CDT_ACCESS_TOKEN", "gizli-kod")
+    page, _ = make_page(make_clock(400, seed=1), seed=2)
+    raw = cv2.imencode(".jpg", page)[1].tobytes()
+    files = {"file": ("a.jpg", raw, "image/jpeg")}
+    assert api_client.post("/api/v1/analyze", files=files).status_code == 401
+    assert api_client.post("/api/v1/analyze", files=files, headers={"X-Access-Token": "yanlis"}).status_code == 401
+    ok = api_client.post("/api/v1/analyze", files=files, headers={"X-Access-Token": "gizli-kod"})
+    assert ok.status_code == 200
+    assert api_client.get("/api/v1/health").status_code == 200

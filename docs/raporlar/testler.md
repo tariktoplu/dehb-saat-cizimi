@@ -17,6 +17,6 @@
 | test_ablation.py | Saat maskeleme; topluluk ortak tekrarlar; karşılaştırma antisimetrik | 4 | 0 |
 | test_explain.py | Grad-CAM boyut/aralık/determinizm; kutu içi enerji; öznitelik önemi | 3 | 0 |
 | test_predict.py | Boş/siyah girdide 'analiz edilemedi'; olasılık [0,1]; bantlar; uyarı metni; dedektör yedeği | 6 | 0 |
-| test_api.py | FastAPI uç noktaları (/health, /model-info, /analyze), Mobil PWA (/mobile, manifest, sw.js) ve kalite reddi | 6 | 0 |
+| test_api.py | FastAPI uç noktaları (/health, /model-info, /analyze), Mobil PWA (/mobile, manifest, sw.js) ve kalite reddi | 7 | 0 |
 
-Toplam: **141 test geçti, 0 başarısız** (`uv run pytest`; ağ/GPU gerektiren `slow` testleri hariç). Ham çıktı: 141 passed, 6 deselected, 6 warnings in 51.76s.
+Toplam: **142 test geçti, 0 başarısız** (`uv run pytest`; ağ/GPU gerektiren `slow` testleri hariç). Ham çıktı: 142 passed, 6 deselected, 6 warnings in 151.69s (0:02:31).

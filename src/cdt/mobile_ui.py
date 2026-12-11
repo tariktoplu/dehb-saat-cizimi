@@ -22,10 +22,31 @@ MANIFEST_JSON = {
     "display": "standalone",
     "background_color": "#0f172a",
     "theme_color": "#0f172a",
-    "icons": [{"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml"}],
+    "id": "/mobile",
+    "icons": [
+        {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+        {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+        {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+        {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml"},
+    ],
 }
 
-SW_JS = """const CACHE = 'cdt-pwa-v1';
+
+def icon_png(size: int) -> bytes:
+    """Kurulabilirlik için PNG simge (Chrome 192/512 piksel ister); ICON_SVG ile aynı çizim."""
+    import cv2
+    import numpy as np
+    k = size / 128.0
+    img = np.full((size, size, 3), (0x2a, 0x17, 0x0f), np.uint8)  # BGR #0f172a
+    c = (int(64 * k), int(64 * k))
+    sky, white = (0xf8, 0xbd, 0x38), (0xfc, 0xfa, 0xf8)
+    cv2.circle(img, c, int(44 * k), sky, max(2, int(7 * k)), cv2.LINE_AA)
+    cv2.line(img, c, (int(64 * k), int(36 * k)), white, max(2, int(6 * k)), cv2.LINE_AA)
+    cv2.line(img, c, (int(86 * k), int(74 * k)), sky, max(2, int(6 * k)), cv2.LINE_AA)
+    cv2.circle(img, c, max(2, int(5 * k)), white, -1, cv2.LINE_AA)
+    return cv2.imencode(".png", img)[1].tobytes()
+
+SW_JS = """const CACHE = 'cdt-pwa-v2';
 const SHELL = ['/mobile', '/manifest.webmanifest', '/icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -295,7 +316,13 @@ runBtn.addEventListener('click', async () => {
   if (userBox) fd.append('box', userBox.map(v => v.toFixed(4)).join(','));
 
   try {
-    const r = await fetch('/api/v1/analyze', { method: 'POST', body: fd });
+    const send = () => fetch('/api/v1/analyze', { method: 'POST', body: fd,
+      headers: localStorage.getItem('cdt_token') ? { 'X-Access-Token': localStorage.getItem('cdt_token') } : {} });
+    let r = await send();
+    if (r.status === 401) {
+      const t = prompt('Erişim kodunu girin');
+      if (t) { localStorage.setItem('cdt_token', t.trim()); r = await send(); }
+    }
     const d = await r.json();
     $('resultCard').classList.remove('hidden');
     if (!r.ok || d.status !== 'ok') {

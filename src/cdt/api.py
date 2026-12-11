@@ -6,6 +6,7 @@ Fotoğraflar yalnızca bellekte işlenir, sunucu diskine kaydedilmez.
 from __future__ import annotations
 
 import asyncio
+import hmac
 from contextlib import asynccontextmanager
 import base64
 import io
@@ -24,7 +25,7 @@ import torch
 import yaml
 
 from cdt.config import ROOT
-from cdt.mobile_ui import ICON_SVG, MANIFEST_JSON, MOBILE_HTML, SW_JS
+from cdt.mobile_ui import ICON_SVG, MANIFEST_JSON, MOBILE_HTML, SW_JS, icon_png
 from cdt.predict import DISCLAIMER, analyze, warmup_model
 
 BAND_TEXT = {
@@ -102,6 +103,11 @@ def create_app() -> FastAPI:
     @app.middleware("http")
     async def limit_body(request: Request, call_next):
         length = request.headers.get("content-length")
+        tok = os.environ.get("CDT_ACCESS_TOKEN")
+        if tok and request.url.path == "/api/v1/analyze":
+            sent = request.headers.get("x-access-token", "")
+            if not hmac.compare_digest(sent.encode(), tok.encode()):
+                return JSONResponse({"detail": "Erişim kodu gerekli veya hatalı."}, status_code=401)
         if request.method == "POST":
             if length is None or not length.isdigit():
                 return JSONResponse({"detail": "Content-Length gerekli."}, status_code=411)
@@ -234,6 +240,14 @@ def create_app() -> FastAPI:
     @app.get("/sw.js")
     def service_worker():
         return Response(SW_JS, media_type="application/javascript")
+
+    @app.get("/icon-192.png")
+    def pwa_icon_192():
+        return Response(icon_png(192), media_type="image/png")
+
+    @app.get("/icon-512.png")
+    def pwa_icon_512():
+        return Response(icon_png(512), media_type="image/png")
 
     @app.get("/icon.svg")
     def pwa_icon():

@@ -1,6 +1,6 @@
 ---
 baslik: Saat Çizimlerinden Görüntü İşleme Teknikleri ile DEHB Tespiti
-alt_baslik: BSM 401 Bilgisayar Mühendisliği Tasarımı 4. Ara Rapor
+alt_baslik: BSM 401 Bilgisayar Mühendisliği Tasarımı — 4. Ara Rapor (Sonuçlandırma ve Değerlendirme)
 ogrenci: Tarık Toplu
 danisman: M. Fatih Adak
 kurum: Sakarya Üniversitesi Bilgisayar ve Bilişim Bilimleri Fakültesi Bilgisayar Mühendisliği Bölümü
@@ -21,7 +21,28 @@ Bu projede çocukların kağıt üzerinde yaptıkları Saat Çizimi Testi (Clock
 - **Kısayol bastırma ve kamera dayanıklılığı:** Kağıt dokusu ve aydınlatma farklarını bastıran `P4` zemin beyazlatma ön işlemesi, bulanıklık reddi (`σ_Lap < 8,0`) ve telefon kamerası bozulmalarını taklit eden `A4`, `A5`, `A6` veri artırma rejimleri geliştirildi.
 - **Eşik kalibrasyonu ve F1/özgüllük sıçraması:** İç çapraz doğrulamada gruplu sızıntısız Youden eşiği seçimiyle özgüllük `0,27` bandından **`0,64–0,76`** bandına, `F1-Makro` skoru ise `0,56–0,60` bandından **`0,779–0,790`** düzeyine taşındı (`E4` ROC-AUC **0,909**, `F1-DEHB` **0,917**, `F1-Makro` **0,790**; `E5` ROC-AUC **0,890**, `F1-DEHB` **0,910**, `F1-Makro` **0,779**).
 - **Aşırı öğrenme (overfitting) engelleme ve 6 yönlü denetim:** Küçük örneklemde ezberlemeyi önlemek için düşük kapasiteli sınıflandırıcılar (`pca_lr`, 0-parametreli `nc_cosine`, sığ `rf_reg`, `bag_lr`) tasarlandı; eğitim-test genelleme açığı bazı kollarda **`+0,342`'den `+0,097`'ye** indirildi; seçilen kollarda tam boru hattı etiket permütasyon testi sızıntı belirtisi göstermedi (`null AUC ≈ 0,47–0,50`). Buna karşın hiçbir saat kolu, saati görmeyen `K1` kontrolünü geçememiştir.
-- **Sunucu ve kurulabilir mobil uygulama (PWA) dağıtımı:** Sınanan beş yapay kamera bozulmasında `0/10` etiket dönmesi gösteren **`E5`** topluluğu üretim paketi (`models/final/`) olarak dışa aktarıldı; GPU gerektirmeyen FastAPI REST servisi (~`731,5 ms` CPU çıkarım süresi) ve telefon ana ekranına kurulabilen ~13 KB boyutunda hafif Mobil PWA arayüzü devreye alındı. Otomatik test sayısı **141 geçen teste (0 hata)** ulaştı.
+- **Sunucu ve kurulabilir mobil uygulama (PWA) dağıtımı:** Sınanan beş yapay kamera bozulmasında `0/10` etiket dönmesi gösteren **`E5`** topluluğu üretim paketi (`models/final/`) olarak dışa aktarıldı; GPU gerektirmeyen FastAPI REST servisi (~`731,5 ms` CPU çıkarım süresi) ve telefon ana ekranına kurulabilen ~13 KB boyutunda hafif Mobil PWA arayüzü devreye alındı. Otomatik test sayısı **142 geçen teste (0 hata)** ulaştı.
+
+## 1.1 Projenin başından bugüne genel değerlendirme
+
+Proje dört raporluk bir çizgide ilerlemiştir (öneri ve planlama; analiz ve tasarım; uygulama; sonuçlandırma). Kararlar tek bir karar kaydında (`docs/literatur/yontem_kararlari.md`) tutulmuştur.
+
+Projenin sayılarla özeti Tablo 1'de verilmiştir. Bütün değerler `runs/` altındaki tahmin dosyalarından veya test çıktılarından üretilmiştir.
+
+**Tablo 1.** Projenin sayılarla özeti.
+
+| Ölçü | Değer |
+|---|---|
+| Veri | 49 telefon fotoğrafı (39 DEHB, 10 sağlam), her biri 3120×4160 piksel, iki çekim oturumu |
+| Deney kataloğu | 71 deney tanımı; 43 kolun metrikleri `tum_metrikler_ozeti.csv` dosyasında |
+| Değerlendirme | 5-kat × 10 tekrar tabakalı çapraz doğrulama (50 dış kat), sabit test kümesi yok |
+| En yüksek çapraz doğrulama skoru | `E4` topluluğu: ROC-AUC 0,909, F1 (DEHB) 0,917, F1 makro 0,790 |
+| Saati görmeyen kontrol (`K1`) | ROC-AUC 0,945; hiçbir saat kolu bunu geçemedi |
+| Üretim paketi | `E5` topluluğu; CPU'da ortalama 731,5 ms |
+| Otomatik test | 142 geçen test, 0 başarısız |
+| Şekil ve tablo | Bu raporda 12 şekil ve 11 tablo; tam metrikler `tum_metrikler_ozeti.csv` dosyasında |
+
+**Dürüst özet:** Çalışan bir karar destek prototipi kurulmuş ve ölçüm hattı sızıntıya karşı sıkı denetlenmiştir. Buna karşılık 49 görüntülük veride sınıf ile çekim oturumu iç içe geçtiği için hiçbir saat modelinin "saatten ayırt ettiği" iddia edilemez. Bu sonuç bir başarısızlık değil, ölçüm hattının işe yaradığının kanıtıdır: kısayol tam da bu denetimlerle bulunmuştur.
 
 # 2. Tamamlanmış Sistem Mimarisi ve Uygulama Detayları
 
@@ -31,19 +52,9 @@ Geliştirilen yazılım, deneysel tekrarlanabilirlik ile gerçek zamanlı mobil/
 
 ![Şekil 1. Tamamlanmış uçtan uca karar destek sistemi ve deney mimarisi.](fig/mimari_v2.png)
 
-Projenin modüler klasör yapısı ve her bileşenin sorumluluğu Tablo 1'de özetlenmiştir. Deney kataloğundaki (`configs/experiments.yaml`) 71 deney tanımı ve duyarlılık koşuları (`@roi=R1`, `@session=20220103`, `@dengesizlik=smote`) `uv run cdt run <kimlik>` komutuyla çalıştırılır ve her koşu `runs/<tarih>_<kimlik>_splits_v1/` altına tahminlerini (`predictions.csv`), metriklerini (`metrics.json`) ve yapılandırma kopyasını (`config.snapshot.yaml`) yazar.
+Projenin modüler klasör yapısı ve her bileşenin sorumluluğu yukarıda özetlenmiştir. Deney kataloğundaki (`configs/experiments.yaml`) 71 deney tanımı ve duyarlılık koşuları (`@roi=R1`, `@session=20220103`, `@dengesizlik=smote`) `uv run cdt run <kimlik>` komutuyla çalıştırılır ve her koşu `runs/<tarih>_<kimlik>_splits_v1/` altına tahminlerini (`predictions.csv`), metriklerini (`metrics.json`) ve yapılandırma kopyasını (`config.snapshot.yaml`) yazar.
 
-| Klasör / Modül | Kapsam ve Sorumluluk |
-|---|---|
-| `configs/` | Veri (`data.yaml`), saat bölgesi (`roi.yaml`), ön işleme (`preprocess.yaml`), artırma (`augment.yaml`), değerlendirme (`eval.yaml`) ve deney tanım kataloğu (`experiments.yaml`) |
-| `src/cdt/data.py`, `audit.py`, `splits.py` | EXIF yön düzeltmesi, SHA-256 veri bütünlüğü manifesti, sayfa parlaklık/keskinlik/dHash denetimi ve değişmez 5-kat × 10 tekrar bölme üretimi |
-| `src/cdt/roi.py`, `annotate.py` | Etikete kör kutu çizim aracı (`R0`), iyileştirilmiş klasik bağlı bileşen ve halka skoru bulucusu (`R1`), kat-içi YOLO11s saat dedektörü (`R2`) |
-| `src/cdt/preprocess.py`, `augment.py` | Kare kırpma, aydınlatma düzeltme, CLAHE (`P1`), Sauvola ikili (`P2`), Canny (`P3`), kağıt zemini beyazlatma (`P4`), kalite kapıları ve `A0–A6` eğitim artırmaları |
-| `src/cdt/features_handcrafted.py`, `features_deep.py` | Konveks zarf düzeltmeli 30 klinik geometrik ve doku (LBP, GLCM, Gabor, HOG, Hu) özniteliği; 6 donmuş ImageNet gövdesi ve önbellek yönetimi |
-| `src/cdt/models_classic.py`, `models_finetune.py`, `yolo_arms.py` | Gruplu iç-CV, `SafePCA`, `CosinePrototypeClassifier` (`nc_cosine`), `rf_reg`, `bag_lr`, Youden ve `F1-Makro` eşik kalibrasyonu, CNN ince ayarı ve YOLO11 kolları |
-| `src/cdt/ensemble.py`, `metrics.py`, `evaluate.py` | Yumuşak oylama toplulukları (`E1–E7`), ROC-AUC, dengeli doğruluk, MCC, F1, Brier, ECE, tabakalı bootstrap %95 GA, Wilson aralığı ve permütasyon testleri |
-| `src/cdt/predict.py`, `api.py`, `mobile_ui.py` | Dışa aktarılan üretim paketinin (`models/final/`) CPU çıkarım motoru, FastAPI REST uç noktaları (`/api/v1/*`) ve kurulabilir hafif Mobil PWA (`/mobile`) |
-| `app/main.py`, `deploy/`, `scripts/`, `tests/` | Masaüstü Streamlit arayüzü, CPU-only Docker ve `systemd` servis dosyaları, stres/overfit denetim betikleri ve **141 otomatik birim/entegrasyon testi** |
+Kaynak kod `src/cdt/` altında şu modüllerde toplanır: `data`, `audit`, `splits` (veri ve bölmeler); `roi`, `annotate` (saat bulma ve kör etiketleme); `preprocess`, `augment` (P0–P4, A0–A6); `features_handcrafted`, `features_deep` (öznitelikler); `models_classic`, `models_finetune`, `yolo_arms`, `ensemble` (model kolları ve topluluklar); `metrics`, `evaluate` (ölçüm); `predict`, `api`, `mobile_ui` (çıkarım, REST servisi, mobil uygulama); ayrıca `app/main.py` (Streamlit), `deploy/` ve 142 test (`tests/`).
 
 ## 2.2 Saat bölgesi bulma ve ön işleme hattı
 
@@ -57,21 +68,21 @@ Bulunan saat kutusu %10 kenar payıyla kareye tamamlanarak kırpılır ve beş �
 
 ![Şekil 2. Tek fotoğraf üzerinde çalışan karar destek analiz ve kalite reddi akışı.](fig/akis_v2.png)
 
+Aynı akışın her adımının çıktısı Şekil 3'te görülmektedir. Gerçek çocuk çizimi yayımlanmadığı için panel, `tests/synthetic.py` ile üretilen sentetik bir saat ve gürültülü sayfa üzerinde, üretimdeki kodun kendisiyle hazırlanmıştır: sayfa, `R1` kutusu, kare kırpma ve `P0–P4` temsilleri.
+
+![Şekil 3. Sentetik saat sayfası üzerinde saat bulma, kırpma ve P0–P4 ön işleme temsilleri (üretim kodu, sentetik veri).](fig/f_onisleme_paneli.png)
+
 ## 2.3 Öznitelik mühendisliği ve veri artırma rejimleri
 
 Klinik literatürde DEHB tanılı çocukların saat çizimlerinde dış çember kapanmama hataları, rakamların bir çeyreğe yığılması (mekansal planlama güçlüğü) ve akrep-yelkovan açısının hedef saatten sapması bildirilmektedir [2, 3]. Üçüncü ara rapordaki ilk geometrik çıkarıcıda, çocukların çemberi tam kapatmadığı 22 çizimde iç boşluk maskesi oluşmadığı için rakam bileşeni sayısı sıfır (`n_components = 0`) çıkıyordu. Bu dönemde **konveks zarf (convex hull) tabanlı iç-maske onarımı** ve uyarlamalı Hough doğru parçası eşikleri eklendi; böylece `n_components = 0` hatası **22/49'dan 0/49'a indirildi**, en az iki ibre tespit edilen saat sayısı **12/49'dan 30/49'a yükseldi** ve toplam **30 el yapımı öznitelik** (dış dairesellik, konveks katılık, ağırlık merkezi kayması, dört çeyrek mürekkep dengesizliği, açısal boşluk, yarıçap tutarlılığı, ibre açısı/uzunluk oranı, iskelet uç/dal yoğunluğu, LBP, GLCM, Gabor, HOG ve Hu momentleri) kararlı hale getirildi.
 
 Veri artırma yalnızca her dış katın eğitim görüntülerine uygulanır; doğrulama ve dış test görüntüleri her zaman orijinaldir. Saat yönünü ve rakam dizilimini bozacağı için yatay/dikey çevirme ile 90°/180° döndürme bütün saat kollarında yasaklanmıştır. Altı artırma rejimi tanımlanmıştır:
 
-| Artırma Kodu | Uygulanan Dönüşümler | Tasarım Amacı |
-|---|---|---|
-| `A0` | Artırma yok (yalnız orijinal eğitim kırpmaları) | Temel referans çizgisi |
-| `A1` | ±10° döndürme, 0,85–1,15 ölçek, ±%10 kaydırma, ±5° eğme (shear) | Çizim boyutu ve kağıt tutuş açısı değişimlerine duyarsızlık |
-| `A2` | `A1` + parlaklık/kontrast (±%25), Gauss bulanıklığı, gürültü, perspektif | Temel ışık ve çekim açısı çeşitliliği |
-| `A3` | `A2` + morfolojik çizgi kalınlığı değişimi ve elastik bozulma | Kalem kalınlığı ve el titremesi benzetimi |
-| `A4` | Yerel ızgara bükülmesi (grid warp) + 2B doğrusal gölge gradyanı + mikro silme (cutout) | El çizimi yerel şekil varyasyonu ve sayfa üzerine düşen telefon gölgesini kırma |
-| `A5` | Kontrollü stokastik çizim politikası (her kopyada rastgele alt-dönüşüm seçimi) | Aşırı dönüşüm birikimini önleyerek çeşitliliği artırma |
-| `A6` | `A4/A5` + kamera odak bulanıklığı (`σ ≤ 2,0`) + agresif JPEG sıkıştırma (`Q = 25–60`) + kontrast | Gerçek mobil kullanımda farklı telefon kameraları ve sıkıştırma kayıplarına dayanıklılık |
+Rejimler: `A0` yok; `A1` ±10° döndürme, ölçek 0,85–1,15, ±%10 kaydırma, ±5° eğme; `A2` A1 + parlaklık/kontrast, bulanıklık, gürültü, perspektif; `A3` A2 + çizgi kalınlığı ve elastik bozulma; `A4` yerel ızgara bükülmesi, gölge gradyanı, mikro silme; `A5` rastgele alt-dönüşüm politikası; `A6` A4/A5 + kamera bulanıklığı ve agresif JPEG sıkıştırma.
+
+Şekil 4'te A0–A6 rejimlerinin aynı sentetik saat üzerindeki örnek çıktıları verilmiştir. Çevirme ve 90°/180° döndürme hiçbir rejimde bulunmaz.
+
+![Şekil 4. A0–A6 veri artırma rejimlerinin aynı sentetik saat üzerindeki örnek çıktıları.](fig/f_artirma_paneli.png)
 
 Azınlık sınıfındaki (sağlam, `n = 10`) örnek azlığını dengelemek için eğitim katında sağlam görüntülere DEHB görüntülerinden 4 kat fazla artırılmış kopya üretilir (sağlam başına 16, DEHB başına 4 kopya).
 
@@ -84,10 +95,34 @@ Sabit `0,50` eşiği dengesiz veride hemen her örneği çoğunluk sınıfına (
 2. **Büzüştürülmüş `F1-Makro` eşiği (`f1macro_threshold`):** İç-CV üzerinde iki sınıfın F1 ortalamasını maksimize eden eşik bulunur ve küçük örneklem varyansını azaltmak için `0,50` merkeze doğru `0,70 × t* + 0,30 × 0,50` biçiminde büzüştürülür.
 
 Küçük örneklemde (`39` eğitim görüntüsü × `1024` DenseNet121 özniteliği) eğitim başarısının `1,000` olup test başarısının düşmesini (aşırı öğrenmeyi) engellemek amacıyla dört düşük kapasiteli sınıflandırıcı geliştirilmiştir:
-- **`SafePCA + Lojistik Regresyon` (`pca_lr`, `F28`, `F30`):** Yalnızca dış eğitim katında öğrenilen ilk `k ≤ 12` temel bileşene izdüşüm yaparak parametre sayısını ~100 kat azaltır.
-- **Sıfır Hiperparametreli Kosinüs Prototip Sınıflandırıcı (`nc_cosine`, `F29`, `F33`):** İç-CV araması yapmadan her iki sınıfın L2-normalize merkez (centroid) vektörünü hesaplar ve kosinüs benzerlik farkını sıcaklık ölçekli olasılığa dönüştürür (`0` seçilen hiperparametre → sıfır seçim yanlılığı).
-- **Sığ Düzenlileştirilmiş Rastgele Orman (`rf_reg`, `H14`, `H15`):** Ağaç derinliğini `max_depth ∈ {2, 3}`, yaprak örnek sayısını `min_samples_leaf ∈ {3, 5}` ve alt-örneklemeyi `max_samples = 0,70` ile sınırlar.
-- **Öznitelik Alt-Örneklemeli Bagging Lojistik Regresyon (`bag_lr`, `F31`, `F32`):** Rastgele `%25` öznitelik alt kümeleri üzerinde güçlü L2 cezalı (`C ∈ {0,02, 0,05, 0,10}`) 31 doğrusal modelin ortalamasını alır.
+Dört düşük kapasiteli sınıflandırıcı kullanılmıştır: `pca_lr` (eğitim katında öğrenilen en fazla 12 temel bileşene izdüşüm + LR), `nc_cosine` (hiperparametresiz kosinüs prototip sınıflandırıcı), `rf_reg` (derinliği 2–3 ile sınırlı rastgele orman) ve `bag_lr` (%25 öznitelik alt kümeleriyle 31 güçlü L2 cezalı LR'nin ortalaması).
+
+### Algoritma özetleri
+
+Eşik kalibrasyonu ve topluluk kararı aşağıdaki adımlarla çalışır. Bütün adımlar yalnızca dış katın eğitim kısmını kullanır.
+
+```
+EŞİK KALİBRASYONU (youden_threshold)
+GİRDİ: dış eğitim görüntüleri G (orijinal kimlik gruplu), etiketler y
+1. G üzerinde gruplu tabakalı iç 4-kat oluştur (artırılmış kopyalar kendi orijinaliyle aynı kata girer)
+2. Her iç kat için: modeli kalan katlarda eğit, kat-dışı olasılık p_oof üret
+3. roc_curve(y, p_oof) → (FPR, TPR, eşikler); sonsuz ve uç eşikleri at
+4. t* = argmax (TPR − FPR); t* değerini [0,15; 0,92] aralığına kırp
+5. Modeli tüm eğitim kısmında yeniden eğit; test katına t* ile karar ver
+ÇIKTI: dış test olasılıkları ve eşik t*
+
+TOPLULUK KARARI (E5, models/final)
+GİRDİ: kırpılmış saat X (kalite kapıları geçti)
+1. H13: P2 ikili görüntüden geometrik + doku öznitelikleri → rastgele orman → p1   (eşik 0,584)
+2. F17: P1 görüntü → DenseNet121 gövdesi (donmuş) → düzenlileştirilmiş LR → p2    (eşik 0,912; A4 ile eğitildi)
+3. F25: P4 görüntü → DenseNet121 → LR → p3                                         (eşik 0,907; A6 ile eğitildi)
+4. F26: P1 görüntü → DenseNet121 → LR → p4                                         (eşik 0,920; A6 ile eğitildi)
+5. Her üyenin olasılığı kendi Youden eşiği 0,5'e gelecek biçimde yeniden ölçeklenir
+6. p = ortalama(p1, p2, p3, p4)
+7. Risk bandı: p < 0,4 düşük · 0,4 ≤ p ≤ 0,6 belirsiz · p > 0,6 yüksek
+8. Kalite kapısı başarısızsa skor üretilmez: "analiz edilemedi" (gerekçe: bos, cok_koyu, cok_kucuk, cok_bulanik, saat_bulunamadi)
+ÇIKTI: p, risk bandı, uyarı metni
+```
 
 ## 2.5 Hafif CPU sunucu servisi ve kurulabilir Mobil PWA uygulaması
 
@@ -96,32 +131,54 @@ Modelin klinik veya eğitim ortamında cep telefonundan ek donanım gerektirmede
 - **GPU'suz (CPU-Only) FastAPI Sunucusu:** Sunucu açılışında (`lifespan`) `models/final/` altındaki **`E5`** topluluk paketi belleğe yüklenir ve sentetik bir ısıtma (warm-up) çıkarımı yapılarak ilk istek gecikmesi ortadan kaldırılır. OpenBLAS/OMP iş parçacığı kilitlenmelerini önlemek üzere `torch.set_num_threads(2)` ve `torch.inference_mode()` kullanılır. Standart CPU üzerinde uçtan uca tek fotoğraf yanıt süresi ortalama **731,5 ms** (`724,6–741,3 ms`) ölçülmüştür.
 - **Kurulabilir Hafif Mobil PWA (`/mobile`):** Harici JavaScript çerçevesi veya uygulama mağazası paketi gerektirmeyen, toplam **~13 KB** boyutunda tek sayfalık Progressive Web App geliştirilmiştir (`manifest.webmanifest`, `sw.js`, `icon.svg`). Android (Chrome) ve iOS (Safari) cihazlarda **"Ana Ekrana Ekle / Uygulamayı Yükle"** seçeneğiyle telefonun ana ekranına **"CDT Destek"** ikonuyla tam ekran (`standalone`) uygulama olarak kurulur.
 - **Sunucu kurulumu:** Servis, 2 sanal işlemcili ve 3,8 GB bellekli bir Linux sunucusuna Docker konteyneri olarak kurulmuştur (bellek sınırı 1 GB, ölçülen kullanım yaklaşık 466 MB). Kimlik doğrulama henüz bulunmadığı için port yalnızca sunucunun yerel arayüzüne (`127.0.0.1`) açılmıştır. Doğrulama yalnızca sentetik bir saat çizimiyle yapılmış, sunucu ile geliştirme bilgisayarı aynı skoru (`0,6752`) üretmiş, yanıt süresi ilk istekte yaklaşık `1,8 sn`, sonraki isteklerde `0,95 sn` olmuştur. Sunucuya veri seti fotoğrafı gönderilmemiştir.
-- **Veri tasarrufu ve gizlilik:** Mobil istemci, 4–5 MB boyutundaki `3120×4160` kamera fotoğraflarını yüklemeden önce tarayıcı içi `<canvas>` üzerinde uzun kenarı `1600 piksel` olacak şekilde JPEG (`0,85`) olarak ~200 KB boyuta küçültür. İsteğe bağlı olarak kullanıcı parmağıyla saat bölgesini çerçeveleyebilir (`box` parametresi). Fotoğraflar sunucu diskine kesinlikle kaydedilmez; cihaz içindeki geçmiş listesi (`localStorage`) yalnızca son 10 analizin tarih, risk bandı ve sayısal skorunu tutar. Mobil arayüz Şekil 3'te gösterilmiştir.
+- **Sunucudaki modelin eğitim verisi:** `models/final/` paketi (`E5`), veri setindeki 49 görüntünün tamamıyla eğitilerek dışa aktarılmıştır; ayrı bir test görüntüsü bırakılmamıştır. Bu nedenle sunucuda veri setindeki aynı çizimlerin denenmesi iyimser (eğitimde görülmüş) skor üretir ve başarım kanıtı sayılmaz. Başarım yalnızca çapraz doğrulama sonuçlarından (Bölüm 3) okunmalıdır.
+- **Uç noktalar:** Servisin dört işlevsel ucu ve üç PWA dosyası Tablo 2'de özetlenmiştir.
 
-![Şekil 3. Telefon ana ekranına kurulabilen hafif Mobil PWA arayüzü (/mobile): canlı sunucu ve E5 model durumu, tanı koymama uyarısı ve doğrudan Kamera/Galeri akışı.](fig/mobil_pwa.png)
+- **Veri tasarrufu ve gizlilik:** Mobil istemci, 4–5 MB boyutundaki `3120×4160` kamera fotoğraflarını yüklemeden önce tarayıcı içi `<canvas>` üzerinde uzun kenarı `1600 piksel` olacak şekilde JPEG (`0,85`) olarak ~200 KB boyuta küçültür. İsteğe bağlı olarak kullanıcı parmağıyla saat bölgesini çerçeveleyebilir (`box` parametresi). Fotoğraflar sunucu diskine kesinlikle kaydedilmez; cihaz içindeki geçmiş listesi (`localStorage`) yalnızca son 10 analizin tarih, risk bandı ve sayısal skorunu tutar. Mobil arayüz Şekil 5'te gösterilmiştir.
+
+**Tablo 2.** REST uç noktaları ve PWA kaynakları.
+
+| Uç nokta | Yöntem | İşlev |
+|---|---|---|
+| `/api/v1/health` | GET | Servis ve model durumu |
+| `/api/v1/model-info` | GET | Model sürümü, üyeler, eşik ve uyarı metni |
+| `/api/v1/analyze` | POST | Fotoğraf (multipart `file` veya JSON `image_base64`) → skor, risk bandı, kırpma, öznitelik özeti; isteğe bağlı `box`, `detector`, `tta`, `return_images` |
+| `/mobile`, `/manifest.webmanifest`, `/sw.js`, `/icon.svg` | GET | Kurulabilir mobil uygulama (PWA) kaynakları |
+
+Dağıtım: CPU Docker görüntüsü (1 GB bellek, 1 CPU), yükleme sınırı 12 MB ve 40 megapiksel, aynı anda tek çıkarım, görüntüler diske yazılmaz.
+
+![Şekil 5. Telefon ana ekranına kurulabilen hafif Mobil PWA arayüzü (/mobile): canlı sunucu ve E5 model durumu, tanı koymama uyarısı ve doğrudan Kamera/Galeri akışı.](fig/mobil_pwa.png)
 
 # 3. Kapsamlı Test ve Değerlendirme Sonuçları
 
 ## 3.1 Yazılım doğrulama ve kalite kapısı testleri
 
-Sistemin her modülü sentetik saat ve sayfa üreticileriyle desteklenen otomatik birim ve entegrasyon testleriyle doğrulanmıştır (`tests/`). Testler veri bütünlüğü, bölmelerde sızıntı olmaması, saat bulma, ön işleme, artırma kısıtları (çevirme yasağı), metrikler, model hatları ve API davranışını kapsar. Son koşuda **141 test geçmiş, başarısız test olmamıştır** (ağ/GPU gerektiren 6 `slow` testi hariç).
+Sistemin her modülü sentetik saat ve sayfa üreticileriyle desteklenen otomatik birim ve entegrasyon testleriyle doğrulanmıştır (`tests/`). Testler veri bütünlüğü, bölmelerde sızıntı olmaması, saat bulma, ön işleme, artırma kısıtları (çevirme yasağı), metrikler, model hatları ve API davranışını kapsar. Son koşuda **142 test geçmiş, başarısız test olmamıştır** (ağ/GPU gerektiren 6 `slow` testi hariç).
 
 Buna ek olarak `models/final` (`E5`) paketi üzerinde yapılan uçtan uca kalite kapısı doğrulamasında: (i) veri setindeki 49 tam sayfa fotoğrafın tamamında (`user_box=None`, otomatik `R1` bulucu ile) sistem **`49/49` geçerli sonuç (`status = "ok"`)** döndürmüş; (ii) boş beyaz sayfada `saat_bulunamadi`, karanlık görüntüde `cok_koyu` ve aşırı odak kaybında (`GaussianBlur σ = 18`) `bos/cok_bulanik` gerekçeleriyle skor üretmeyi reddederek güvenli biçimde `"analiz edilemedi"` yanıtı vermiştir.
 
 ## 3.2 Veri denetimi ve kısayol (shortcut learning) analizi
 
-Veri denetiminde saptanan en kritik bulgu, sınıf etiketi ile fotoğraf çekim oturumu arasındaki karışıklıktır: 39 DEHB fotoğrafının tamamı `03.01.2022` sabah oturumunda çekilmişken, 10 sağlam fotoğrafın 5'i aynı gün öğleden sonra, 5'i ise iki ay sonra (`09.03.2022`) çekilmiştir. Şekil 4'te görüldüğü üzere, saat çiziminin kendisine hiç bakmadan yalnızca tam sayfanın parlaklık standart sapması bile iki grubu büyük ölçüde ayırmaktadır (DEHB `57,5 ± 4,6` karşısında sağlam `68,6 ± 3,5`).
+Veri denetiminde saptanan en kritik bulgu, sınıf etiketi ile fotoğraf çekim oturumu arasındaki karışıklıktır: 39 DEHB fotoğrafının tamamı `03.01.2022` sabah oturumunda çekilmişken, 10 sağlam fotoğrafın 5'i aynı gün öğleden sonra, 5'i ise iki ay sonra (`09.03.2022`) çekilmiştir. Şekil 6'da görüldüğü üzere, saat çiziminin kendisine hiç bakmadan yalnızca tam sayfanın parlaklık standart sapması bile iki grubu büyük ölçüde ayırmaktadır (DEHB `57,5 ± 4,6` karşısında sağlam `68,6 ± 3,5`).
 
-![Şekil 4. Sınıflara göre tam sayfa ham fotoğraf istatistikleri (saat çizimi içeriğinden bağımsız arka plan dağılımı).](fig/denetim_v2.png)
+![Şekil 6. Sınıflara göre tam sayfa ham fotoğraf istatistikleri (saat çizimi içeriğinden bağımsız arka plan dağılımı).](fig/denetim_v2.png)
 
 Bu nedenle projede herhangi bir modelin başarısı tek başına değerlendirilmemiş; saati hiç görmeyen `K1` (tam sayfa parlaklık/renk/keskinlik istatistikleri) ve saatin beyaz kutuyla kapatıldığı `K2` (saat maskeli sayfa) kontrolleriyle eşli tabakalı bootstrap (`ΔAUC`) üzerinden karşılaştırılmıştır:
 
 - **Saat dışı sayfa kontrolü (`K1` ve `K2`):** `K1` modeli `0,945`, saat bölgesi kapatılmış sayfa (`K2`) ise `0,740` ROC-AUC almıştır. İlk dönemdeki temel kollar `K2`'nin de gerisindedir (`H1 − K2 = −0,249`, `F1 − K2 = −0,179`). Yeni `E4` (`0,909`), `F17` (`0,906`) ve `E5` (`0,890`) modelleri `K2`'nin üzerine çıkmıştır; ancak farkların %95 güven aralıkları sıfırı içermektedir (`E4 − K2 = +0,110`, GA `−0,02 – +0,26`; `F17 − K2 = +0,095`, GA `−0,04 – +0,25`; `E5 − K2 = +0,092`, GA `−0,04 – +0,24`). Ayrıca nokta tahmini olarak hepsi `K1`'in altındadır (`E4 − K1 = −0,038`, `E5 − K1 = −0,056`). **Bu nedenle önceden belirlenen ölçüte göre hiçbir model için "saatten ayırt ediyor" denemez.**
 - **Parlaklık ve renk bilgisinden arındırılmış girdi (`P2` Sauvola ikili modeller):** Görüntüyü yalnızca siyah mürekkep (`0`) ve beyaz zemin (`1`) piksellerine indirgeyerek bütün aydınlatma, renk tonu ve kağıt parlaklığı bilgisini silen **`H13`** (`AUC = 0,817`, `BA = 0,754`, `F1-Makro = 0,716`), **`H14`** (`AUC = 0,801`, `F1-Makro = 0,727`) ve **`F24`** (`Sauvola P2 + DenseNet121 + Shrinkage LDA`, `AUC = 0,797`, `BA = 0,729`, `F1-Makro = 0,707`) modellerinin ~`0,80–0,82` ROC-AUC elde etmesi, saat çiziminin geometrik yapısında ayırt edici bir sinyal bulunabileceğine işaret etmektedir. Ancak bu bir kanıt değildir: ikili görüntü de kalem ve çekim farklarının izini taşıyabilir, `H13` yalnızca `03.01.2022` oturumu içinde `0,662` ROC-AUC'ye düşmektedir ve `n = 10` sağlam örnekle güven aralıkları geniştir.
 
+Kontrollere karşı farkın tamamı Şekil 7'de eşli bootstrap aralıklarıyla verilmiştir. İlk dönemin ana kolları (`H1`, `F1`, `Y2`) `K1`'in altında ve aralıkları sıfırın dışında kalmaktadır. Yeni kollar (`H13`, `F17`, `E4`, `E5`) `K1`'e yaklaşmış, `K2`'nin nokta tahmin olarak üzerine çıkmıştır; ancak hiçbirinin aralığı sıfırı dışlamamaktadır. 
+
+![Şekil 7. Seçili modellerin saati görmeyen K1 ve saat maskeli K2 kontrollerine karşı ROC-AUC farkı ve eşli bootstrap %95 güven aralığı.](fig/f_delta_auc.png)
+
+Her görüntünün tekrar-ortalamalı skorunu sınıf ve çekim oturumuna göre gösterir. `K1`'in neredeyse tek başına sayfa parlaklığıyla iki sınıfı ayırdığı, saat modellerinde ise 03.01.2022 oturumundaki sağlam çizimlerin  DEHB'lere karıştığı görülür; 09.03.2022 sağlamları  ise çoğunlukla kolayca ayrılır. Bu örüntü oturum etkisinin saat kollarında da tamamen silinmediğini düşündürür.
+
 ## 3.3 Model ailelerinin karşılaştırması, F1 skorları ve karmaşıklık matrisleri
 
-Sınıf dağılımının %79,6 DEHB (39/49) ve %20,4 sağlam (10/49) olduğu bu veri setinde tek başına **Doğruluk (Accuracy)** ve **DEHB sınıfı F1 skoru (`F1-DEHB`)** dikkatle yorumlanmalıdır: hiçbir görüntüyü incelemeden herkese "DEHB" diyen çoğunluk referansı (`K0`) bile `%79,6` doğruluk ve **`0,886` `F1-DEHB`** alırken sağlam sınıfında `0,000` F1 alır ve **`F1-Makro` skoru `0,443`**, **MCC değeri `0,000`** olur. Bu nedenle Tablo 2'de `F1-DEHB` ile birlikte **`F1-Makro`**, **MCC** ve **ROC-AUC** verilmiştir. Skorlar 10 tekrarın ortalaması, karmaşıklık matrisi (`TN/FP/FN/TP`) ise 49 görüntünün tekrar ortalaması kat-dışı tahminlerinden hesaplanmıştır. Tabloda seçili kollar gösterilmiştir.
+Sınıf dağılımının %79,6 DEHB (39/49) ve %20,4 sağlam (10/49) olduğu bu veri setinde tek başına **Doğruluk (Accuracy)** ve **DEHB sınıfı F1 skoru (`F1-DEHB`)** dikkatle yorumlanmalıdır: hiçbir görüntüyü incelemeden herkese "DEHB" diyen çoğunluk referansı (`K0`) bile `%79,6` doğruluk ve **`0,886` `F1-DEHB`** alırken sağlam sınıfında `0,000` F1 alır ve **`F1-Makro` skoru `0,443`**, **MCC değeri `0,000`** olur. Bu nedenle Tablo 3'te `F1-DEHB` ile birlikte **`F1-Makro`**, **MCC** ve **ROC-AUC** verilmiştir. Skorlar 10 tekrarın ortalaması, karmaşıklık matrisi (`TN/FP/FN/TP`) ise 49 görüntünün tekrar ortalaması kat-dışı tahminlerinden hesaplanmıştır. Tabloda seçili kollar gösterilmiştir.
+
+**Tablo 3.** Seçili kolların başarım metrikleri ve karışıklık matrisi sayıları (10 tekrar ortalaması).
 
 | Kol | Yöntem | AUC | Dengeli doğr. | MCC | F1 DEHB | F1 makro | Duy / Özg | TN/FP/FN/TP |
 |---|---|---|---|---|---|---|---|---|
@@ -143,51 +200,53 @@ Sınıf dağılımının %79,6 DEHB (39/49) ve %20,4 sağlam (10/49) olduğu bu 
 | `E4` | H9+F17+F18+F22 | 0,909 | 0,790 | 0,587 | 0,917 | 0,790 | 0,92/0,66 | 7/3/2/37 |
 | `E5` | H13+F17+F25+F26 | 0,890 | 0,776 | 0,561 | 0,910 | 0,779 | 0,91/0,64 | 6/4/4/35 |
 
-Tablo 2 ve Şekil 5–7 birlikte incelendiğinde öne çıkan temel bulgular şunlardır:
+Tablo 3 ve Şekil 8 birlikte incelendiğinde öne çıkan temel bulgular şunlardır:
 
-1. **Temel kollardan gelişmiş topluluklara belirgin yükseliş:** İlk ana kollar olan `H1` (`AUC = 0,643`, `F1-Makro = 0,600`) ve `F1` (`AUC = 0,626`, `F1-Makro = 0,561`) 10 sağlam çizimin ortalama 7,3'ünü yanlışlıkla DEHB sınıfına atarken (`FP = 7,3`), açık kontur düzeltmesi, `A4/A5/A6` artırmaları ve Youden kalibrasyonuyla **`E4`** (`AUC = 0,909`, `F1-DEHB = 0,917`, `F1-Makro = 0,790`, 49-görüntü OOF `F1-DEHB = 0,937`, `F1-Makro = 0,837`) ve üretim paketi **`E5`** (`AUC = 0,890`, `F1-DEHB = 0,910`, `F1-Makro = 0,779`) hem DEHB duyarlılığını `%91–92` düzeyinde korumuş hem de sağlam özgüllüğünü `%64–66` düzeyine çıkarmıştır.
-2. **Neden uçtan uca derin eğitim (`T`, `Y`) yerine donmuş öznitelik + düzenlileştirilmiş sınıflandırıcı başarılı oldu?** Uçtan uca eğitilen `Y1a` (`AUC = 0,478`), `Y2` (`0,631`) ve `T2` (`0,650`) modelleri 39 eğitim görüntüsünde yüz binlerce ağırlığı güncelleyemediği için çoğunluk sınıfına çökmüştür. Buna karşılık ImageNet üzerinde öğrenilmiş kenar/doku filtrelerini sabit tutup (`DenseNet121`) üstüne güçlü düzenlileştirme ve sızıntısız eşik kalibrasyonu koyan `F17` tek başına `0,906` ROC-AUC ve `0,763` `F1-Makro` üretmiştir.
-3. **Anti-overfit F1 denemelerinin (`H15`, `F31–F33`, `E7`) analizi:** `E6` topluluğundaki düşük `F1-DEHB` (`0,791`) değerini iyileştirmek için tasarlanan `bag_lr` ve `nc_cosine + f1macro` kolları (`E7`), `F1-DEHB` skorunu **`0,900`**'e (49-görüntüde `0,907`, `FN = 0`) çıkarmış ve `F33` tüm deneyler içindeki en düşük kalibrasyon hatasını (`ECE = 0,063`) sağlamıştır. Ancak `n = 10` azınlık örnekleminde iç-CV `f1macro` eşiği karar sınırını aşağı çekerek özgüllüğü düşürdüğünden, iki sınıfı birlikte en dengeli ayıran modeller `E4` (`F1-Makro = 0,790`) ve `E5` (`F1-Makro = 0,779`) olmuştur.
+Öne çıkan bulgular: (i) Temel kollar `H1` ve `F1` sağlam çizimlerin çoğunu DEHB sayarken (FP ≈ 7,3), açık kontur düzeltmesi, `A4–A6` artırmaları ve Youden eşiğiyle `E4` (AUC 0,909, F1 makro 0,790) ve `E5` (AUC 0,890, F1 makro 0,779) duyarlılığı %91–92'de tutup özgüllüğü %64–66'ya çıkarmıştır. (ii) Uçtan uca eğitilen `Y1a`, `Y2` ve `T2` 39 görüntüde çoğunluk sınıfına çökmüştür; donmuş öznitelik ve düzenlileştirilmiş sınıflandırıcı (`F17`, AUC 0,906) daha iyidir. (iii) `bag_lr` ve `nc_cosine` ile kurulan `E7`, F1 DEHB'i 0,900'e çıkarmış ama özgüllüğü düşürmüştür; iki sınıfı en dengeli ayıran `E4` ve `E5`'tir.
 
-![Şekil 5. Temsilci kontrol, temel, tekil, düşük kapasiteli ve topluluk modellerinin ROC-AUC, F1 (DEHB) ve F1-Makro karşılaştırması.](fig/fig_model_karsilastirma_auc_f1.png)
+![Şekil 8. Temsilci kontrol, temel, tekil, düşük kapasiteli ve topluluk modellerinin ROC-AUC, F1 (DEHB) ve F1-Makro karşılaştırması.](fig/fig_model_karsilastirma_auc_f1.png)
 
-![Şekil 6. Modellerin 49 görüntü tekrar-ortalaması kat-dışı (OOF) olasılıkları üzerinden çizilen ROC eğrileri.](fig/fig_roc_egrileri.png)
+### Bütün kolların karışıklık matrisleri ve F1 değerleri
 
-![Şekil 7. Dört anahtar kolun (H1 temel, F17 en iyi tekil, E4 en yüksek CV topluluğu ve E5 üretim paketi) 49-görüntü OOF ve 10-tekrar ortalaması karmaşıklık matrisleri.](fig/fig_karisiklik_matrisleri.png)
+Şekil 9, 24 kolun karışıklık matrisini aynı ölçekte gösterir. Hücrelerdeki sayılar 49 görüntünün tekrar-ortalamalı skorunun 0,5 eşiğinde sınıflanmasıyla elde edilmiştir; başlıktaki F1 değerleri aynı matristen hesaplanır (bu yüzden Tablo 3'teki 10 tekrar ortalamalı F1 ile küçük farklar olabilir). Renk, satır oranını (sınıf içi isabet) gösterir; böylece 10 sağlam ile 39 DEHB satırı adil biçimde karşılaştırılır.
+
+![Şekil 9. 24 kolun 49 görüntü karışıklık matrisleri (satır: gerçek, sütun: tahmin) ve başlıkta ROC-AUC, F1 (DEHB) ve F1 makro.](fig/f_cm_izgara.png)
+
+Tek bir F1 yerine her iki sınıf için kesinlik, duyarlılık ve F1 Tablo 4'te verilmiştir. "Hep DEHB" diyen `K0` DEHB için 0,886 F1 alırken sağlam için 0 alır; bu yüzden raporda birincil ölçü olarak F1 makro, MCC ve ROC-AUC kullanılmıştır.
+
+**Tablo 4.** Seçili kollarda sınıf bazlı kesinlik, duyarlılık ve F1 (49 görüntü, eşik 0,5).
+
+<!-- INCLUDE ek_sinif_bazli.md -->
+
+Bu tablodan üç sonuç çıkar. Birincisi, `E4` (sağlam F1 0,737) ve `F17` (0,700) sağlam sınıfı ilk dönem kollarından (`H1` 0,286, `F1` 0,235) çok daha iyi yakalar. İkincisi, `Y2` ve `E7` sağlam için kesinlik 1,00 gösterir ama duyarlılık 0,10–0,20'dir: yalnızca bir iki görüntüye "sağlam" derler ve çoğu sağlamı kaçırırlar. Üçüncüsü, `E5` DEHB tarafında `E4` kadar iyi değildir (F1 0,897 ve 0,937) ve sağlam F1'i 0,600'dür; üretim paketi olarak seçilme gerekçesi çapraz doğrulama skoru değil, kamera bozulmasına dayanıklılığıdır (Bölüm 3.5).
+
+Bootstrap güven aralıkları ve 43 kolun tüm metrikleri `docs/raporlar/tum_metrikler_ozeti.csv` ve `auc_bootstrap_ga.csv` dosyalarındadır. Aralıkların genişliği (0,15 ile 0,45 puan arasında) 10 sağlamlı verinin belirsizliğini doğrudan gösterir: `E4`, `F17`, `E5` ve `K1` aralıkları büyük ölçüde örtüşür; bu yüzden sıralamaları kesin değildir. 
+
+### Kesinlik–duyarlılık, kalibrasyon ve eşik
+
+DEHB pozitifken ortalama kesinlik (AP) `K1`, `E4`, `E5`, `F17` için 0,98–0,99, `H1` için 0,83'tür. Sağlam pozitifken (şans düzeyi 0,20) `K1` ve `E4` 0,79, `E5` 0,75, `H13` 0,71, `F17` 0,67, `H1` 0,43'tür; yani `E4` sağlam sınıfı bulmada saati görmeyen `K1` ile aynı AP'dedir, ancak bu 10 sağlam görüntüye dayanır. Kalibrasyon hatası (ECE) `E4` için 0,077, `F17` 0,087, `E5` 0,130, `K1` 0,151'dir; skorlar kalibre olasılık olarak değil, sıralama ve risk bandı için kullanılmalıdır.
+
+Karar eşiği etkisi: `E4` için 0,5 eşiği F1 makro eğrisinin tepesine yakındır (0,79); eşik yükseldikçe özgüllük artar, duyarlılık düşer ve ikisi yaklaşık 0,65–0,70 eşiğinde kesişir (her ikisi 0,77–0,80). `E5` benzer ama özgüllüğü daha yavaş artar. Eşik seçimi klinik bir karardır ve bağımsız veriyle doğrulanmalıdır.
+
 
 ## 3.4 Aşırı öğrenme (overfitting) engelleme ve 6 yönlü doğrulama denetimi
 
 49 görüntülük bir veri setinde yüksek çapraz doğrulama skorlarının boru hattı sızıntısından, eğitim katını ezberlemekten veya bölme tohumuna (`splits_v1`) aşırı uyumdan kaynaklanmadığını doğrulamak için altı bağımsız denetim yürütülmüştür (`scripts/anti_overfit_audit.py`):
 
-1. **Eğitim (Train) ve Dış Test (OOF) Genelleme Açığı:** Her dış katta eğitilen modelin artırılmamış orijinal eğitim görüntüleri üzerindeki `Train AUC` değeri ile dokunulmamış test katındaki `OOF AUC` değeri arasındaki fark ölçülmüştür (Şekil 8 ve Tablo 3). İlk temel kollar `H1` (`0,995` vs. `0,653`, açık **`+0,342`**) ve `F1` (`1,000` vs. `0,665`, açık **`+0,335`**) eğitim verisini ezberlerken; düşük kapasiteli **`F28` (`pca_lr`, açık `+0,097`)**, **`F17` (`+0,099`)** ve 0-hiperparametreli **`F29` (`nc_cosine`, açık `+0,102`)** modellerinde genelleme açığı üçte bir oranında daralmıştır. Sığ `H14` (`rf_reg`) modeli de sınırsız `H13` modeline göre aynı düşük açığı (`+0,201`) korurken daha yüksek MCC (`0,460` vs. `0,454`) ve `F1-Makro` (`0,727` vs. `0,716`) üretmiştir.
+1. **Genelleme açığı**: İlk temel kollar eğitimi ezberler (`H1` train 0,995, OOF 0,653, açık +0,342; `F1` +0,335). Düşük kapasiteli `F28`, `F17` ve `F29` açığı +0,10 düzeyine indirir.
+2. **Etiket permütasyonu:** Etiketler artırma, ölçekleme, iç-CV ve eşik seçiminden önce karıştırıldığında `F17`, `F28`, `F29`, `F30`, `H14` için null AUC 0,471–0,501 çıkmıştır; boru hattında etiket sızıntısı belirtisi yoktur. Test, oturum gibi etiketle birlikte değişen kısayolları yakalayamaz ve `E4`, `E5` için ayrıca koşulmamıştır.
+3. **Çift dışarıda bırakma (LPOCV):** Test çiftinin kopyalarıyla birlikte eğitimden çıkarılması `F17` için 0,910, `H13` 0,875, `F29` 0,813 sıralama başarısı vermiştir.
+4. **Taze tohumlar ve seçim iyimserliği:** Hiç kullanılmamış üç bölme tohumunda `F17` 0,885 ± 0,042, `E5` 0,873 ± 0,031, `E4` 0,862 ± 0,044 AUC almıştır; aynı 49 görüntüden üretildikleri için bağımsız test yerine geçmez. Her dış katta en iyi adayı seçen iç içe seçici 0,788 ± 0,092 verir; `F17` ile farkı (+0,113) seçim iyimserliğinin büyüklüğüdür. `E4` ve `E5` üyeleri sonuçlar görüldükten sonra seçildiği için 0,89–0,91 iyimser okunmalıdır.
+5. **Oturumlar arası genelleme:** `K1`, 09.03.2022 sağlamlarıyla eğitilip 03.01.2022 sağlamlarında sınandığında özgüllük 0/5'e düşer; çekim gününü sınıf yerine koymaktadır. Saat kollarında da zayıftır (`H13` iki yönde 0/5, `F17` 0/5 ve 2/5); `F28`, `F29`, `F30` görece dirençlidir (Şekil 10). Yalnız 03.01.2022 oturumunda (44 görüntü) `F17` 0,872, `E4` 0,855, `E5` 0,833, `K1` 0,931 AUC verir.
+6. **Yakın kopya taraması:** 1176 görüntü çiftinin tamamı `dHash` ve DenseNet121 kosinüs benzerliğiyle taranmış; en yüksek benzerlik 0,967 (`< 0,97`), kopya yoktur.
 
-![Şekil 8. Aşırı öğrenme analizi: orijinal eğitim katı AUC değeri ile dış doğrulama (OOF) test AUC değeri arasındaki genelleme açığı.](fig/fig_train_vs_test_overfit.png)
-
-| Kol | Sınıflandırıcı Kapasitesi | Train AUC | Dış OOF AUC | Açık (Train − OOF) | LPOCV AUC | Taze 3 Tohum AUC | Permütasyon Null AUC (p) |
-|---|---|---|---|---|---|---|---|
-| `H1` | Standart LR (30 öznitelik, `A0`) | 0,995 | 0,653 | +0,342 | — | — | — |
-| `F1` | Standart LR (2048 öznitelik, `A0`) | 1,000 | 0,665 | +0,335 | — | — | — |
-| `H13` | Standart RF (`P2 + A6`) | 0,998 | 0,804 | +0,194 | 0,875 (35/40) | 0,797 ± 0,024 | — |
-| `H14` | Sığ `rf_reg` (`max_depth ≤ 3`, `A6`) | 0,996 | 0,795 | +0,201 | 0,775 (31/40) | 0,772 ± 0,023 | 0,471 ± 0,103 (0,032) |
-| `F17` | Düzenlileştirilmiş LR (`DenseNet121 + A4`) | 1,000 | 0,901 | **+0,099** | **0,910 (91/100)** | **0,885 ± 0,042** | 0,491 ± 0,117 (0,010) |
-| `F26` | Düzenlileştirilmiş LR (`DenseNet121 + A6`) | 1,000 | 0,796 | +0,204 | 0,840 (84/100) | 0,798 ± 0,028 | — |
-| `F28` | `SafePCA (k ≤ 12) + LR` (`A6`) | 0,880 | 0,783 | **+0,097** | 0,770 (77/100) | 0,750 ± 0,016 | 0,488 ± 0,125 (0,020) |
-| `F29` | 0-parametre `nc_cosine` (`A6`) | 0,910 | 0,808 | **+0,102** | 0,813 (317/390) | 0,784 ± 0,013 | 0,501 ± 0,120 (0,020) |
-| `F31` | Öznitelik alt-örneklemeli `bag_lr` (`A6`) | 0,964 | 0,804 | +0,159 | — | 0,798 ± 0,016 | 0,473 ± 0,117 (0,020) |
-| `F33` | 0-parametre `nc_cosine` (`A4 + f1macro`) | 0,932 | 0,791 | +0,142 | — | 0,790 ± 0,025 | 0,488 ± 0,114 (0,020) |
-| **`E5`** | **Üretim topluluğu (`H13+F17+F25+F26`)** | — | **0,890** | — | — | **0,873 ± 0,031** | — |
-
-2. **Tam Boru Hattı Etiket Permütasyon Testi:** Sınıf etiketleri veri artırma, ölçekleme, iç-CV hiperparametre araması ve eşik seçiminin tamamından önce rastgele karıştırılarak ilk bölme tekrarında yeniden koşulmuştur (`F17`, `F28`, `F29`, `F30` için 100, `H14` için 30 permütasyon). Sınanan kollarda sıfır hipotezi ortalaması şans düzeyine yakın çıkmıştır (`null AUC = 0,471–0,501`; `F17` için `p = 0,0099`, `F28/F29` için `p = 0,0198`, `F30` için `p = 0,079`). Bu, boru hattında etiket sızıntısına dair bir belirti olmadığını gösterir. Test, çekim oturumu gibi veride etiketle birlikte değişen kısayolları yakalayamaz ve topluluk modelleri (`E4`, `E5`) için ayrıca koşulmamıştır.
-3. **Çift Dışarıda Bırakma (Leave-Pair-Out CV, LPOCV):** Test edilen her `(DEHB, sağlam)` çifti ve tüm artırılmış kopyaları eğitimden tamamen çıkarıldığında `F17` `0,910` (`91/100`), `H13` `0,875` (`35/40`), `F26` `0,840` ve 0-parametreli `F29` tüm `390` çift üzerinde **`0,813` (`317/390`)** sıralama başarısı göstermiştir.
-4. **Üç Yeni Bölme Tohumu ve Seçim İyimserliği:** Tasarım kararlarında kullanılmamış üç yeni bölme tohumunda (`777, 1337, 2027`) tekil kol `F17` `0,885 ± 0,042`, `E5` `0,873 ± 0,031`, `E4` `0,862 ± 0,044` ROC-AUC vermiştir (Şekil 9 sağ panel). Bu bölmeler aynı 49 görüntüden üretildiği için bağımsız bir test kümesi yerine geçmez. Sekiz aday arasından en iyisini her dış katın kendi içinde seçen çift iç içe seçici ise `0,788 ± 0,092` ROC-AUC vermiştir; en iyi tekil kol `F17` (`0,901`) ile arasındaki `+0,113` fark seçim iyimserliğinin büyüklüğüne işaret eder. `E4` ve `E5` üyeleri de çapraz doğrulama sonuçları görüldükten sonra seçildiğinden `0,89–0,91` değerleri iyimser tahmin olarak okunmalıdır.
-5. **Oturumlar Arası ve Tek-Oturum Genellemesi:** Saati görmeyen `K1`, `09.03.2022` sağlamlarıyla eğitilip DEHB'lerle aynı gün çekilen `03.01.2022` sağlamlarında sınandığında (Yön B) `0/5` özgüllüğe düşmektedir; yani çekim gününü sınıf yerine koymaktadır. Saat kolları da bu testte zayıftır: üretim topluluğunun üyelerinden `H13` iki yönde de `0/5`, `F17` bir yönde `0/5`, diğer yönde `2/5` özgüllük vermiştir (`F25`: `2/5` ve `2/5`; `F26`: `2/5` ve `1/5`). Düşük kapasiteli `F28` (`5/5`, `1/5`), `F29` (`4/5`, `2/5`) ve `F30` (`4/5`, `3/5`) görece daha dirençlidir (Şekil 9 sol panel). Yalnızca `03.01.2022` oturumundaki 44 görüntüde (`39 DEHB + 5 sağlam`) `F17` `0,872`, `E4` `0,855`, `F24` `0,841`, `E5` `0,833` ROC-AUC üretirken `K1` `0,931` ile yine öndedir.
-6. **Yakın-Kopya (Aynı Çizimin Tekrarı) Taraması:** `49 × 48 / 2 = 1176` görüntü çiftinin tamamı 64-bit `dHash` ve `DenseNet121` kosinüs benzerliğiyle taranmış; en yüksek çift benzerliği `0,967 < 0,97` (`dHash = 15 bit`) kalarak veri setinde aynı çizimin kopya fotoğrafının bulunmadığı doğrulanmıştır.
-
-![Şekil 9. Sol: Oturumlar arası sıfır-zaman-örtüşmeli sağlam özgüllüğü. Sağ: Değişmez splits_v1 bölmesi ile hiç görülmemiş 3 taze bölme tohumundaki ROC-AUC kararlılığı.](fig/fig_oturumlar_arasi_ve_taze_tohum.png)
+![Şekil 10. Sol: Oturumlar arası sıfır-zaman-örtüşmeli sağlam özgüllüğü. Sağ: Değişmez splits_v1 bölmesi ile hiç görülmemiş 3 taze bölme tohumundaki ROC-AUC kararlılığı.](fig/fig_oturumlar_arasi_ve_taze_tohum.png)
 
 ## 3.5 Kamera pertürbasyon stres testi ve üretim modeli (`E5`) seçimi
 
-Mobil uygulamada kullanıcılar fotoğrafları farklı oda ışığında, hafif el titremesiyle veya mesajlaşma/tarayıcı sıkıştırmasıyla gönderecektir. Bu gerçek dünya koşullarını sınamak için 10 dengeli görüntü üzerinde 5 farklı yapay kamera bozulması altında en yüksek CV skorlu `E4` (`A4/A5` tabanlı) ile kamera dayanıklı `E5` (`H13|F17|F25|F26`, `P4` zemin beyazlatma ve `A6` artırmalı) karşılaştırılmıştır (Tablo 4 ve Şekil 10).
+Mobil uygulamada kullanıcılar fotoğrafları farklı oda ışığında, hafif el titremesiyle veya mesajlaşma/tarayıcı sıkıştırmasıyla gönderecektir. Bu gerçek dünya koşullarını sınamak için 10 dengeli görüntü üzerinde 5 farklı yapay kamera bozulması altında en yüksek CV skorlu `E4` (`A4/A5` tabanlı) ile kamera dayanıklı `E5` (`H13|F17|F25|F26`, `P4` zemin beyazlatma ve `A6` artırmalı) karşılaştırılmıştır (Tablo 5 ve Şekil 11).
+
+**Tablo 5.** Yapay kamera bozulmaları altında E4 ve E5 karşılaştırması.
 
 | Kamera Pertürbasyonu | Benzetilen Mobil Koşul | `E4` Ort. Δp | `E4` Maks. Δp | `E4` Etiket Dönmesi | `E5` Ort. Δp | `E5` Maks. Δp | `E5` Etiket Dönmesi |
 |---|---|---|---|---|---|---|---|
@@ -199,11 +258,67 @@ Mobil uygulamada kullanıcılar fotoğrafları farklı oda ışığında, hafif 
 
 `E4` modeli ağır JPEG sıkıştırmasında `0,652`'ye varan olasılık sapması gösterip 10 görüntünün 2'sinde sınıf kararını değiştirirken, `E5` ortalama sapmayı yaklaşık 4,5 kat azaltmış (`0,034`) ve beş senaryoda etiket dönmesi göstermemiştir (`0/10`). Sunucu üretim paketi olarak bu kararlılık nedeniyle `E5` seçilmiştir. Seçimin sınırları açıktır: test yalnızca 10 görüntü ve yapay bozulmalarla yapılmıştır, dışa aktarılan paket bu görüntülerle de eğitilmiştir, mobil istemci fotoğrafı `Q = 25` değil `0,85` kalitesinde göndermektedir ve `E5` çapraz doğrulama skorlarında `E4` ile `F17`'nin biraz gerisindedir. `E5` bu nedenle "en iyi olduğu kanıtlanmış model" değil, prototip için tercih edilen modeldir; önceden belirlenen ana kollar `H1`, `F1` ve `Y2` değişmemiştir.
 
-![Şekil 10. Kamera pertürbasyon stres testi: E4 ve E5 topluluklarının 5 farklı çekim bozulması altındaki olasılık sapması ve etiket dönme sayıları.](fig/fig_kamera_dayaniklilik_e4_vs_e5.png)
+![Şekil 11. Kamera pertürbasyon stres testi: E4 ve E5 topluluklarının 5 farklı çekim bozulması altındaki olasılık sapması ve etiket dönme sayıları.](fig/fig_kamera_dayaniklilik_e4_vs_e5.png)
+
+## 3.6 Performans ve yük testi
+
+Mobil istemciden gelen bir isteğin sunucuda ne kadar sürdüğünü ve eşzamanlı isteklerde davranışı ölçmek için `scripts/load_test_api.py` yazılmıştır. Test, yerel FastAPI sunucusuna (`E5` modeli, 2 CPU iş parçacığı, GPU yok) sentetik bir sayfayı (78 KB JPEG) `/api/v1/analyze` ucuna göndererek yapılır; gerçek veri fotoğrafı kullanılmaz. Önce ısınma isteği atılır, ardından 30 ardışık istek ve 1, 2, 4, 8 eşzamanlı istemciyle istemci başına 8 istek gönderilir. Yanıt kırpılmış saat görüntüsünü de (`return_images`) içerir.
+
+**Tablo 6.** API yanıt süreleri ve eşzamanlı yük sonuçları (yerel geliştirme bilgisayarı, CPU).
+
+| Senaryo | İstek | Medyan (p50) | p95 | Verim (istek/sn) | Hata |
+|---|---|---|---|---|---|
+| Ardışık, tek istemci | 30 | 878 ms | 955 ms | 1,1 | 0 |
+| 1 eşzamanlı istemci | 8 | 788 ms | 796 ms | 1,27 | 0 |
+| 2 eşzamanlı istemci | 16 | 1647 ms | 1911 ms | 1,15 | 0 |
+| 4 eşzamanlı istemci | 32 | 3538 ms | 3815 ms | 1,13 | 0 |
+| 8 eşzamanlı istemci | 64 | 6871 ms | 7174 ms | 1,17 | 0 |
+
+Sonuçlar şöyle yorumlanır. (i) Tek istemcide yanıt süresi 787–1008 ms aralığındadır; mobil istemcinin hedefi olan 1,5 sn'nin altındadır. (ii) Sunucu bellek sınırı (1 GB) nedeniyle aynı anda yalnızca bir çıkarım yürüttüğü için verim istemci sayısından bağımsız yaklaşık 1,1–1,3 istek/sn'de sabit kalır ve gecikme istemci sayısıyla doğrusal artar (8 istemcide medyan 6,9 sn). Hiçbir istek hata vermemiş, kuyruğa alınmıştır. (iii) Bu mimari klinik veya sınıf içi tek tük kullanıma yeterlidir, ancak birkaç yüz eşzamanlı kullanıcı için uygun değildir; ölçeklemek için çok işçili sunucu ya da kuyruk gerekir. (iv) Ölçüm, başka işlemlerle paylaşılan bir geliştirme bilgisayarında alınmıştır: aynı test ilk koşuda başka işlemlerin yoğunluğunda medyanı 1412 ms ve en kötü isteği 12,4 sn çıkarmıştır. Bu, canlı sunucuda CPU paylaşımının gecikmeyi belirgin etkileyeceğini gösterir. Bölüm 2.5'teki 731,5 ms ve sunucuda ölçülen 0,95 sn değerleriyle tutarlı büyüklüktedir.
+
+## 3.7 Kullanım senaryosu ve hata durumu testleri
+
+Sistemin geçersiz ve bozuk girdilerde güvenli davrandığını göstermek için API'ye dokuz senaryo gönderilmiştir. Hiçbirinde sunucu çökmemiş, geçersiz görüntülerde skor üretilmemiştir.
+
+**Tablo 7.** API senaryo testleri ve gözlenen davranış.
+
+| Senaryo | HTTP | Sonuç | Gerekçe / mesaj |
+|---|---|---|---|
+| Geçerli sentetik sayfa | 200 | `ok`, p = 0,110, band `dusuk` | Skor üretildi (sentetik; klinik anlam taşımaz) |
+| JSON (base64) gövdesi | 200 | `ok`, p = 0,110 | Multipart ile aynı skor |
+| Boş beyaz sayfa | 200 | `analiz_edilemedi` | `saat_bulunamadi` |
+| Karanlık görüntü | 200 | `analiz_edilemedi` | `cok_koyu` |
+| Aşırı odak kaybı (σ = 18) | 200 | `analiz_edilemedi` | `saat_bulunamadi` |
+| Görüntü olmayan dosya | 400 | Reddedildi | "Geçersiz görüntü dosyası" |
+| Boş dosya | 400 | Reddedildi | "Boş görüntü verisi" |
+| 12 MB üstü dosya | 413 | Reddedildi | "Görüntü çok büyük (en fazla 12 MB ve 40 megapiksel)" |
+| Geçersiz kutu parametresi (`box=2,0.5,0.2,0.2`) | 400 | Reddedildi | "box değerleri 0–1 arasında 4 sayı olmalıdır" |
+
+Aşırı bulanık görüntünün gerekçesi `cok_bulanik` yerine `saat_bulunamadi` çıkmıştır: bulanık sayfada saat bulucu çizimi bulamadığı için görüntü, kırpma kalite kapısına varmadan elenmiştir. İki ret de aynı sonucu (skor yok) üretir. Gerçek kullanımda dar kenarlı ve hafif bulanık bir çizim `cok_bulanik` ile ayrışabilir; bu ayrım gerçek fotoğraflarla ayrıca sınanmamıştır.
+
+**Kullanıcı testi hakkında açıklama:** Bu çalışmada uzmanlarla (çocuk psikiyatristi, psikolog) arayüz kullanılabilirlik testi yapılmamıştır; ders kapsamında ve sınırlı sürede yalnızca geliştirici testi yürütülmüştür. Bu nedenle arayüzün kullanılabilirliğine dair bir iddia yoktur; uzman testi gelecek çalışma olarak Bölüm 6.1'deki sınırlılıklar tablosuna eklenmiştir.
+
+## 3.8 Ablasyon çalışmaları
+
+**Saat bölgesi kaynağı.** Aynı kollar elle çizilmiş kör kutularla (`R0`) ve klasik otomatik bulucuyla (`R1`) eğitilip sınanmıştır. Üretimde `R1` kullanıldığı için bu karşılaştırma önemlidir. El yapımı öznitelikli kollarda (`H1`–`H5`, `H13`) otomatik kutu ROC-AUC'yi 0,01–0,09 düşürür; en iyi saat modellerinden `F25` ve `F26` için düşüş 0,11–0,12'dir. Donmuş CNN öznitelikli temel kollarda (`F1`, `F2`, `F3`) ise otomatik kutu AUC'yi 0,10–0,26 artırır. Bu artış beklenmedik olduğundan dikkatle okunmalıdır: otomatik kutu elle kutudan farklı miktarda sayfa zemini ve komşu mürekkep içerebilir, bu da kısayol sinyalini artırıyor olabilir. Bu bir hipotezdir; ayrıca sınanmamıştır. Pratik sonuç: canlı sunucudaki `R1` ile `R0` ile ölçülmüş CV skorları arasında kaçınılmaz bir uyumsuzluk vardır ve gerçek cihaz başarımı CV skorundan düşük olabilir.
+
+**Oturum duyarlılığı.** Yalnızca 03.01.2022 oturumundaki 44 görüntüde (39 DEHB, 5 sağlam) skorlar tüm veriye göre düşer: `F1` 0,626 → 0,425, `F5` 0,793 → 0,682, `H4` 0,708 → 0,534, `K1` 0,945 → 0,913. Bu tablo 10 tekrarın ortalama AUC değeridir; Bölüm 3.4'te verilen toplu (OOF) tek-oturum değerleriyle küçük farklar gösterebilir. Saati görmeyen `K1`'in bile düşmesi, 09.03.2022 sağlamlarının varlığının skorları şişirdiğini gösterir; saat kollarında düşüş çoğunlukla `K1`'inkinden büyüktür (`F1` −0,20, `H4` −0,17, `F5` −0,11; yalnız `H1` −0,04).
+
+## 3.9 Hata analizi
+
+Hangi görüntülerin yanlış sınıflandığı, çekim oturumuyla birlikte incelenmiştir (Tablo 8). Görüntü kimlikleri çocuğu tanıtmaz; çekim tarih ve saatinden oluşur.
+
+**Tablo 8.** Kollara göre yanlış sınıflanan görüntü sayıları (49 görüntü, eşik 0,5).
+
+<!-- INCLUDE ek_hata_analizi.md -->
+
+Üç gözlem öne çıkar. (i) `E4`'ün üç yanlış alarmının üçü de DEHB'lerle aynı gün çekilen 03.01.2022 sağlamlarındandır; 09.03.2022 sağlamlarının hepsi doğru sınıflanmıştır. `E5`'te dört yanlış alarmdan üçü yine aynı günden gelir. Bu, modellerin saatten çok oturumu da kullanıyor olabileceği uyarısını destekler (Bölüm 3.4). (ii) `K1`'in yalnızca iki hatası vardır; bu, kısayolun gücünü gösterir. (iii) `F17`, `E4` ve `E5`'in üçünün birden yanlış sınıfladığı görüntü sayısı üçtür (1 sağlam, 2 DEHB); kalan hatalar kollar arasında değişir. Yanlış sınıflanan görüntülerin içeriği (çizimin ne gibi biçimsel özellikler taşıdığı) veri koruma kuralı gereği ajan tarafından görsel olarak incelenmemiştir; böyle bir inceleme klinik uzmanla birlikte yapılmalıdır.
 
 # 4. Karşılaşılan Problemler ve Uygulanan Mühendislik Çözümleri
 
-Proje süresince karşılaşılan teknik ve veri kaynaklı zorluklar ile bunlara geliştirilen mühendislik çözümleri Tablo 5'te özetlenmiştir.
+Proje süresince karşılaşılan teknik ve veri kaynaklı zorluklar ile bunlara geliştirilen mühendislik çözümleri Tablo 9'da özetlenmiştir.
+
+**Tablo 9.** Karşılaşılan problemler ve uygulanan çözümler.
 
 | Karşılaşılan Problem | Uygulanan Mühendislik Çözümü | Nihai Durum |
 |---|---|---|
@@ -218,16 +333,18 @@ Proje süresince karşılaşılan teknik ve veri kaynaklı zorluklar ile bunlara
 
 # 5. Mühendislik Standartları, Etik Yaklaşım ve Değişiklik Yönetimi
 
-- **Yazılım yaşam döngüsü ve kalite standartları:** Proje geliştirme süreci **ISO/IEC/IEEE 12207** yazılım yaşam döngüsü süreçlerine (gereksinim → karar belgesi → modüler uygulama → otomatik doğrulama → sürümleme), ürün kalitesi ise **ISO/IEC 25010** işlevsel uygunluk, güvenilirlik (kalite reddi kapıları) ve taşınabilirlik (CPU Docker + PWA) ilkeleri gözetilerek yürütülmüştür (resmî uygunluk değerlendirmesi yapılmamıştır). Yazılım testlerinde **ISO/IEC/IEEE 29119** birim ve entegrasyon testi ilkeleri izlenerek 141 otomatik test yazılmıştır.
+- **Yazılım yaşam döngüsü ve kalite standartları:** Proje geliştirme süreci **ISO/IEC/IEEE 12207** yazılım yaşam döngüsü süreçlerine (gereksinim → karar belgesi → modüler uygulama → otomatik doğrulama → sürümleme), ürün kalitesi ise **ISO/IEC 25010** işlevsel uygunluk, güvenilirlik (kalite reddi kapıları) ve taşınabilirlik (CPU Docker + PWA) ilkeleri gözetilerek yürütülmüştür (resmî uygunluk değerlendirmesi yapılmamıştır). Yazılım testlerinde **ISO/IEC/IEEE 29119** birim ve entegrasyon testi ilkeleri izlenerek 142 otomatik test yazılmıştır.
 - **Kişisel verilerin korunması ve gizlilik (KVKK / GDPR):** Ham veri seti yalnızca yerel geliştirme ortamında işlenmiş, hiçbir bulut servisine veya harici API'ye gönderilmemiştir. Raporda gerçek çocuk çizimi görsellerine yer verilmemiş, yalnızca sentetik test sayfaları ve toplu istatistiksel grafikler kullanılmıştır. Canlı FastAPI sunucusu ve Mobil PWA, gönderilen fotoğrafları diske kaydetmeden uçucu bellekte işleyip siler.
 - **Tıbbi yazılım sınırı ve raporlama şeffaflığı:** Sistem **IEC 62304** kapsamında onaylı bir tıbbi tanı cihazı değildir ve tanı koymaz; her API yanıtında ve her ekranın en üstünde "uzman değerlendirmesini destekleyen karar destek aracı" uyarısı sabit olarak gösterilir. Makine öğrenmesi değerlendirmesinde **TRIPOD+AI** kılavuzunun küçük örneklem doğrulama, kalibrasyon (`Brier`, `ECE`), belirsizlik (`%95 GA`, Wilson) ve kısayol/sızıntı raporlamasına ilişkin maddeleri dikkate alınmıştır.
-- **Değişiklik yönetimi ve izlenebilirlik:** Birinci rapordaki salt görüntü işleme kapsamının makine öğrenmesi sınıflandırması, aşırı öğrenme denetimi ve mobil-sunucu mimarisini kapsayacak şekilde genişletilmesi `docs/literatur/yontem_kararlari.md` karar kaydında sürüm numarasıyla (`v1 → v5`) kayıt altına alınmıştır. Önceden belirlenen ana karşılaştırma kolları (`H1`, `F1`, `Y2`) geriye dönük değiştirilmemiş; tüm yeni iyileştirmeler ayrı deney kimlikleriyle (`H13–H15`, `F17–F33`, `E4–E7`) kataloğa eklenmiştir. Projenin başlangıcından final sunumuna kadar gerçekleşen iş takvimi Şekil 11'de gösterilmiştir.
+- **Değişiklik yönetimi ve izlenebilirlik:** Birinci rapordaki salt görüntü işleme kapsamının makine öğrenmesi sınıflandırması, aşırı öğrenme denetimi ve mobil-sunucu mimarisini kapsayacak şekilde genişletilmesi `docs/literatur/yontem_kararlari.md` karar kaydında sürüm numarasıyla (`v1 → v5`) kayıt altına alınmıştır. Önceden belirlenen ana karşılaştırma kolları (`H1`, `F1`, `Y2`) geriye dönük değiştirilmemiş; tüm yeni iyileştirmeler ayrı deney kimlikleriyle (`H13–H15`, `F17–F33`, `E4–E7`) kataloğa eklenmiştir. Projenin başlangıcından final sunumuna kadar gerçekleşen iş takvimi Şekil 12'de gösterilmiştir.
 
-![Şekil 11. Projenin başlangıcından sonuçlandırma aşamasına kadar gerçekleşen çalışma takvimi.](fig/gantt_v2.png)
+![Şekil 12. Projenin başlangıcından sonuçlandırma aşamasına kadar gerçekleşen çalışma takvimi.](fig/gantt_v2.png)
 
 # 6. Sonuç, Hedeflerin Gerçekleşme Oranı ve Gelecek Önerileri
 
-Proje başlangıcında ve yöntem karar belgesinde tanımlanan tüm mühendislik ve araştırma hedeflerinin gerçekleşme durumu Tablo 6'da sunulmuştur.
+Proje başlangıcında ve yöntem karar belgesinde tanımlanan tüm mühendislik ve araştırma hedeflerinin gerçekleşme durumu Tablo 10'da sunulmuştur.
+
+**Tablo 10.** Proje hedeflerinin gerçekleşme oranı.
 
 | Proje Hedefi | Başarı Ölçütü | Gerçekleşen Çıktı | Oran |
 |---|---|---|---|
@@ -236,9 +353,24 @@ Proje başlangıcında ve yöntem karar belgesinde tanımlanan tüm mühendislik
 | Danışman yöntemi dahil çoklu model ailesi karşılaştırması | Aynı `splits_v1` bölmesinde sızıntısız ölçüm | 71 deney tanımı ve duyarlılık koşuları; `E4` (`AUC 0,909`, `F1-Makro 0,790`), `E5` (`AUC 0,890`, `F1-Makro 0,779`) | %100 |
 | Aşırı öğrenme ve veri sızıntısının bilimsel denetimi | Permütasyon `null ≈ 0,50`, düşük genelleme açığı | Açık `+0,342 → +0,097`; permütasyon `null = 0,471–0,501`; 3 yeni bölme tohumunda `E5 AUC = 0,873` | %100 |
 | Kısayol (çekim koşulu) kontrol modellerini istatistiksel geçme | Hem `K1` hem `K2`'yi %95 GA sıfırı dışlayarak geçme | Karşılanmadı: `E4 − K2 = +0,110` (GA sıfırı içeriyor), bütün saat kolları `K1`'in altında | %0 *(Veri kısıtı)* |
-| GPU'suz sunucu ve telefondan çalışan karar destek uygulaması | `< 1,5 sn` CPU yanıtı, ana ekrana kurulabilir mobil arayüz | Sunucuda **`0,95 sn`** yanıt (geliştirme bilgisayarında `731,5 ms`), yapay testte `0/10` etiket dönmesi, ~13 KB kurulabilir Mobil PWA ve 141 geçen test | %90 *(dış HTTPS erişimi bekliyor)* |
+| GPU'suz sunucu ve telefondan çalışan karar destek uygulaması | `< 1,5 sn` CPU yanıtı, ana ekrana kurulabilir mobil arayüz | Sunucuda **`0,95 sn`** yanıt (geliştirme bilgisayarında `731,5 ms`), yapay testte `0/10` etiket dönmesi, ~13 KB kurulabilir Mobil PWA ve 142 geçen test | %90 *(dış HTTPS erişimi bekliyor)* |
 
-**Genel değerlendirme ve gelecek önerileri:** Bu çalışmada 49 telefon fotoğrafından oluşan küçük ve dengesiz bir veri setinde saat bulma (`R1`), ön işleme, veri artırma, düşük kapasiteli sınıflandırma ve eşik kalibrasyonu adımlarıyla çapraz doğrulama skorları belirgin biçimde yükseltilmiş (`AUC = 0,890–0,909`, `F1-Makro = 0,779–0,790`) ve çalışan bir sunucu-mobil prototipi kurulmuştur. Bununla birlikte saati görmeyen `K1` kontrolü hâlâ daha yüksek skor aldığı, oturumlar arası özgüllük zayıf kaldığı ve modeller sonuçlar görülerek seçildiği için bu skorlar DEHB'nin saat çiziminden ayırt edilebildiğini göstermez; model çıktıları tanı kanıtı olarak yorumlanamaz. Çalışmanın bir sonraki aşamasında:
+## 6.1 Sınırlılıklar
+
+**Tablo 11.** Sonuçların geçerlilik sınırları.
+
+| Sınırlılık | Etkisi | Giderilmesi için gereken |
+|---|---|---|
+| Yalnızca 10 sağlam çizim | Özgüllük aralıkları çok geniş (Wilson %95 GA yaklaşık 0,40–0,89); tek bir görüntü özgüllüğü 0,10 oynatır | Daha fazla sağlam örnek |
+| Sınıf ve çekim oturumu iç içe | Saati görmeyen `K1` en yüksek skoru alır; kısayol dışlanamaz | Aynı koşulda, aynı günde çekilmiş iki sınıf |
+| Model seçimi sonuçlar görüldükten sonra | `E4` ve `E5` skorları iyimser | Bağımsız, hiç görülmemiş test kümesi |
+| Kişi kimliği ve yaş bilgisi yok | Aynı çocuğun birden fazla çizimi varsayımı doğrulanamaz | Danışmandan veri tanımı |
+| Mobil test yalnızca yapay bozulmalarla | Gerçek telefon kameralarında başarım bilinmiyor | Gerçek cihaz ve katılımcı testi |
+| Kullanıcı (uzman) testi yapılmadı | Arayüzün kullanılabilirliği uzmanlarla ölçülmedi | Klinisyenlerle kullanılabilirlik çalışması |
+
+## 6.2 Genel değerlendirme ve gelecek öneriler
+
+ Bu çalışmada 49 telefon fotoğrafından oluşan küçük ve dengesiz bir veri setinde saat bulma (`R1`), ön işleme, veri artırma, düşük kapasiteli sınıflandırma ve eşik kalibrasyonu adımlarıyla çapraz doğrulama skorları belirgin biçimde yükseltilmiş (`AUC = 0,890–0,909`, `F1-Makro = 0,779–0,790`) ve çalışan bir sunucu-mobil prototipi kurulmuştur. Bununla birlikte saati görmeyen `K1` kontrolü hâlâ daha yüksek skor aldığı, oturumlar arası özgüllük zayıf kaldığı ve modeller sonuçlar görülerek seçildiği için bu skorlar DEHB'nin saat çiziminden ayırt edilebildiğini göstermez; model çıktıları tanı kanıtı olarak yorumlanamaz. Çalışmanın bir sonraki aşamasında:
 1. Her iki sınıftan (DEHB ve sağlam) **aynı aydınlatma, aynı kağıt türü ve aynı oturum protokolüyle** en az `100+` bağımsız katılımcı çizimi toplanması ve katılımcı yaş/cinsiyet normlarının modele dahil edilmesi,
 2. Sabit bir aydınlatma çerçevesi veya kamera kılavuz çemberi içeren kontrollü mobil çekim protokolüyle arka plan varyansının kaynağında sıfırlanması,
 3. Statik kağıt fotoğrafına ek olarak dijital tablet/kalem üzerinden çizim hızı, duraksama süresi ve kalem basıncı gibi dinamik zaman serisi özniteliklerinin [1] sisteme entegre edilmesi önerilmektedir.
